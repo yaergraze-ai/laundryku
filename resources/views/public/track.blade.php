@@ -15,19 +15,16 @@
                 <div class="neu-track-form">
                     <div class="neu-field" style="margin-bottom:0;">
                         <label class="neu-label" for="tiket-input">Nomor tiket</label>
-                        <input id="tiket-input" type="text" name="tiket" class="neu-input font-mono" value="{{ $ticket }}" placeholder="LDR-261205-0042" required>
+                        <input id="tiket-input" type="text" name="tiket" class="neu-input font-mono" value="{{ $ticket }}" placeholder="Masukkan nomor tiket" required>
                     </div>
                     <div class="neu-field" style="margin-bottom:0;">
                         <label class="neu-label" for="wa4-input">4 digit akhir WA</label>
-                        <input id="wa4-input" type="text" name="telepon4" maxlength="4" class="neu-input font-mono" value="{{ $last4 }}" placeholder="7890" required>
+                        <input id="wa4-input" type="text" name="telepon4" maxlength="4" class="neu-input font-mono" value="{{ $last4 }}" placeholder="4 digit terakhir" required>
                     </div>
                     <button type="submit" class="neu-btn neu-btn-primary">Cari tiket</button>
                 </div>
                 <div class="flex-between mt-2">
                     <span class="neu-hint">Alamat lengkap disembunyikan demi privasi pemilik pesanan.</span>
-                    <a href="{{ route('public.track', ['tiket' => 'LDR-261205-0042', 'telepon4' => '7890']) }}" style="font-size:0.82rem;font-weight:700;">
-                        Coba tiket contoh (LDR-261205-0042)
-                    </a>
                 </div>
             </form>
         </div>

@@ -193,7 +193,7 @@
                                                 @if(!$item->isRestockReported())
                                                     <form method="POST" action="{{ route('panel.inventory.report', $item) }}" class="flex-gap" style="margin:0;gap:5px;">
                                                         @csrf
-                                                        <input type="text" name="note" class="neu-input" style="min-height:28px;padding:3px 8px;font-size:0.76rem;width:170px;" placeholder="Catatan restok (opsional)">
+                                                        <input type="text" name="note" class="neu-input" style="min-height:28px;padding:3px 8px;font-size:0.76rem;width:100%;max-width:170px;min-width:110px;" placeholder="Catatan restok (opsional)">
                                                         <button type="submit" class="neu-btn neu-btn-ochre neu-btn-xs">Laporkan ke Admin</button>
                                                     </form>
                                                 @else
@@ -204,7 +204,7 @@
                                             @if($user->hasRole(['admin', 'super_admin']))
                                                 <details style="display:inline-block;">
                                                     <summary class="neu-btn neu-btn-ghost neu-btn-xs" style="list-style:none;cursor:pointer;">Edit</summary>
-                                                    <form method="POST" action="{{ route('panel.inventory.update', $item) }}" class="neu-well-sm mt-2" style="min-width:260px;">
+                                                    <form method="POST" action="{{ route('panel.inventory.update', $item) }}" class="neu-well-sm mt-2" style="width:min(100%, 300px);">
                                                         @csrf @method('PUT')
                                                         <div class="neu-grid-2" style="gap:6px;">
                                                             <div class="neu-field" style="margin-bottom:6px;">
@@ -336,7 +336,7 @@
                                 <div class="flex-gap mt-1" style="justify-content:flex-end;gap:4px;">
                                     <details style="display:inline-block;">
                                         <summary class="neu-btn neu-btn-ghost neu-btn-xs" style="list-style:none;cursor:pointer;">Edit</summary>
-                                        <form method="POST" action="{{ route('panel.expenses.update', $exp) }}" class="neu-well-sm mt-2" style="text-align:left;min-width:230px;">
+                                        <form method="POST" action="{{ route('panel.expenses.update', $exp) }}" class="neu-well-sm mt-2" style="text-align:left;width:min(100%, 260px);">
                                             @csrf @method('PUT')
                                             <div class="neu-field" style="margin-bottom:6px;">
                                                 <label class="neu-label" style="font-size:0.74rem;">Tanggal</label>

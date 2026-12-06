@@ -52,6 +52,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.querySelectorAll('.neu-nav-links a').forEach((link) => {
+        link.addEventListener('click', () => {
+            const nav = link.closest('.neu-nav-links');
+            if (nav && nav.classList.contains('is-open')) {
+                setDrawerState(nav, false);
+            }
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.neu-navbar')) {
+            document.querySelectorAll('.neu-nav-links.is-open').forEach((nav) => {
+                setDrawerState(nav, false);
+            });
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 1080) {
+            document.querySelectorAll('.neu-nav-links.is-open').forEach((nav) => {
+                setDrawerState(nav, false);
+            });
+        }
+    });
+
     if (sidebarBackdrop) {
         sidebarBackdrop.addEventListener('click', () => {
             setDrawerState(document.getElementById('panel-sidebar'), false);

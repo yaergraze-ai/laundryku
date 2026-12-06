@@ -18,12 +18,12 @@
 
             <div class="neu-field">
                 <label class="neu-label" for="reg-name">Nama lengkap</label>
-                <input id="reg-name" type="text" name="name" class="neu-input" value="{{ old('name') }}" placeholder="Budi Santoso" autocomplete="name" required autofocus>
+                <input id="reg-name" type="text" name="name" class="neu-input" value="{{ old('name') }}" placeholder="Nama lengkap Anda" autocomplete="name" required autofocus>
             </div>
 
             <div class="neu-field">
                 <label class="neu-label" for="reg-phone">Nomor WhatsApp</label>
-                <input id="reg-phone" type="text" name="phone" class="neu-input font-mono" value="{{ old('phone') }}" placeholder="081234567890" autocomplete="tel" required>
+                <input id="reg-phone" type="text" name="phone" class="neu-input font-mono" value="{{ old('phone') }}" placeholder="08xxxxxxxxxx" autocomplete="tel" required>
             </div>
 
             <div class="neu-field">
@@ -90,7 +90,7 @@
 
             <div class="neu-field">
                 <label class="neu-label" for="reg-ref">Kode referral teman (opsional)</label>
-                <input id="reg-ref" type="text" name="referral_code" class="neu-input font-mono" value="{{ old('referral_code') }}" placeholder="BUDI2026">
+                <input id="reg-ref" type="text" name="referral_code" class="neu-input font-mono" value="{{ old('referral_code') }}" placeholder="Masukkan kode referral">
             </div>
 
             <div class="neu-auth-actions">

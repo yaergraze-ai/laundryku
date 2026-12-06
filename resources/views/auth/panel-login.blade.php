@@ -18,20 +18,10 @@
 
             <div class="neu-field">
                 <label class="neu-label" for="panel-email">Email pegawai</label>
-                <input id="panel-email" type="email" name="email" class="neu-input" value="{{ old('email') }}" placeholder="admin@laundryku.test" autocomplete="username" required autofocus>
+                <input id="panel-email" type="email" name="email" class="neu-input" value="{{ old('email') }}" placeholder="nama@email.com" autocomplete="username" required autofocus>
             </div>
 
             <button type="button" class="neu-btn neu-btn-slate" style="width:100%;" data-auth-next>Selanjutnya</button>
-
-            <details class="neu-details mt-3">
-                <summary>Lihat akun demo panel</summary>
-                <div class="neu-details-body">
-                    Superadmin: <span class="font-mono">superadmin@laundryku.test</span> / <span class="font-mono">SuperAdmin#2026!</span><br>
-                    Admin: <span class="font-mono">admin@laundryku.test</span> / <span class="font-mono">AdminOutlet#2026!</span><br>
-                    Staf: <span class="font-mono">staf@laundryku.test</span> / <span class="font-mono">StafOutlet#2026!</span><br>
-                    Kurir: <span class="font-mono">kurir@laundryku.test</span> / <span class="font-mono">KurirOutlet#2026!</span>
-                </div>
-            </details>
 
             <div class="neu-auth-security">
                 @include('partials.icon', ['name' => 'shield', 'size' => 14])

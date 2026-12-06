@@ -467,7 +467,13 @@
     font-size: 0.88rem;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1200px) {
+    .neu-chat-shell {
+        grid-template-columns: 276px minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
     .neu-chat-shell {
         grid-template-columns: 1fr;
         height: auto;

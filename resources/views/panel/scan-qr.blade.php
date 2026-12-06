@@ -23,7 +23,7 @@
         <form id="qr-manual-form" class="mb-3">
             <label class="neu-label" for="qr-manual-input">Kode tiket atau hasil pemindai barcode USB</label>
             <div class="neu-inline-group">
-                <input id="qr-manual-input" type="text" class="neu-input font-mono" placeholder="Contoh: LDR-261205-0042" autocomplete="off" required>
+                <input id="qr-manual-input" type="text" class="neu-input font-mono" placeholder="Masukkan nomor tiket" autocomplete="off" required>
                 <button type="submit" class="neu-btn neu-btn-primary">Cari Tiket</button>
             </div>
         </form>

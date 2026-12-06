@@ -332,4 +332,45 @@ class AuditFixesVerificationTest extends TestCase
         $notifier->notify($budi, 'pesanan', 'Pesanan Selesai', 'Cucian sudah siap.');
         Http::assertSentCount(1);
     }
+
+    public function test_public_and_auth_pages_hide_demo_credentials_and_expose_responsive_nav_toggle(): void
+    {
+        $this->get('/panel/masuk')
+            ->assertOk()
+            ->assertDontSee('Lihat akun demo')
+            ->assertDontSee('SuperAdmin#2026!')
+            ->assertDontSee('AdminOutlet#2026!')
+            ->assertDontSee('StafOutlet#2026!')
+            ->assertDontSee('KurirOutlet#2026!')
+            ->assertDontSee('admin@laundryku.test');
+
+        $this->get('/masuk')
+            ->assertOk()
+            ->assertDontSee('081234567890')
+            ->assertDontSee('budi@laundryku.test');
+
+        $this->get('/daftar')
+            ->assertOk()
+            ->assertDontSee('Budi Santoso')
+            ->assertDontSee('081234567890')
+            ->assertDontSee('BUDI2026');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('Coba tiket contoh')
+            ->assertDontSee('LDR-261205-0042')
+            ->assertSee('data-toggle-target="public-nav-links"', false);
+
+        $this->get('/cek-status')
+            ->assertOk()
+            ->assertDontSee('Coba tiket contoh')
+            ->assertDontSee('LDR-261205-0042');
+
+        $admin = User::where('email', 'admin@laundryku.test')->firstOrFail();
+        $this->post('/panel/masuk', [
+            'email' => $admin->email,
+            'password' => 'AdminOutlet#2026!',
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect();
+    }
 }

@@ -62,6 +62,9 @@
                         @include('partials.icon', ['name' => 'logout', 'size' => 16]) Keluar
                     </button>
                 </form>
+                <button type="button" class="neu-btn-icon neu-nav-toggle" data-toggle-target="member-nav-links" aria-controls="member-nav-links" aria-expanded="false" aria-label="Buka menu navigasi">
+                    @include('partials.icon', ['name' => 'menu', 'size' => 18])
+                </button>
             </div>
         </div>
     </header>

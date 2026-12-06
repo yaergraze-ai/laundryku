@@ -1,8 +1,5 @@
 @extends('layouts.public')
 @section('title', 'LaundryKu — Cucian Dijemput, Dicuci, Diantar Kembali Dalam Sehari')
-@section('body-attrs')
-@if($featuredOrder)data-socket-ticket="{{ $featuredOrder->ticket_code }}"@endif
-@endsection
 
 @push('vite')
 @vite(['resources/js/three-hero.js'])
@@ -16,7 +13,7 @@
             <span class="neu-badge neu-badge-ochre mb-2">
                 {{ $outlet?->name ?? 'Outlet Plumbon' }} · {{ $outlet?->open_time ?? '07.00' }}–{{ $outlet?->close_time ?? '21.00' }} WIB
             </span>
-            <h1 data-typewriter-heading style="font-size:clamp(2.1rem, 4vw, 3.2rem);margin-bottom:14px;">
+            <h1 data-typewriter-heading style="font-size:clamp(1.75rem, 3.8vw, 3.1rem);margin-bottom:14px;">
                 <span data-typewriter="Cucian bersih, rapi, dijemput ke rumah.">Cucian bersih, rapi, dijemput ke rumah.</span><span class="neu-type-caret" aria-hidden="true"></span>
             </h1>
             <p class="text-secondary" style="font-size:1.03rem;max-width:520px;margin-bottom:22px;">
@@ -36,14 +33,9 @@
                 <form method="GET" action="{{ route('public.track') }}">
                     <div class="flex-between mb-2">
                         <label for="home-tiket" class="neu-label" style="margin:0;">Lacak tiket cucian</label>
-                        @if($featuredOrder)
-                            <a href="{{ route('public.track', ['tiket' => $featuredOrder->ticket_code, 'telepon4' => substr(preg_replace('/\D/', '', $featuredOrder->customer_phone), -4)]) }}" style="font-size:0.78rem;font-weight:700;">
-                                Coba tiket contoh
-                            </a>
-                        @endif
                     </div>
                     <div class="neu-track-form">
-                        <input id="home-tiket" type="text" name="tiket" class="neu-input font-mono" placeholder="Nomor tiket (mis. {{ $featuredOrder?->ticket_code ?? 'LDR-261205-0042' }})" required>
+                        <input id="home-tiket" type="text" name="tiket" class="neu-input font-mono" placeholder="Masukkan nomor tiket" required>
                         <input type="text" name="telepon4" class="neu-input font-mono" maxlength="4" placeholder="4 digit WA" aria-label="4 digit terakhir WhatsApp" required>
                         <button type="submit" class="neu-btn neu-btn-slate">Lacak</button>
                     </div>
@@ -61,21 +53,19 @@
                     <div id="three-linen-stage" style="width:100%;height:100%;"></div>
                 </div>
 
-                @if($featuredOrder)
-                    <article class="neu-card-compact" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
-                        <div class="flex-between" style="gap:6px;">
-                            <span class="font-mono" style="font-size:0.86rem;font-weight:700;">{{ $featuredOrder->ticket_code }}</span>
-                            <span class="neu-badge neu-badge-slate" style="font-size:0.7rem;padding:3px 9px;">{{ $featuredOrder->statusLabel() }}</span>
-                        </div>
-                        <div class="text-secondary" style="font-size:0.82rem;">
-                            {{ $featuredOrder->maskedCustomerName() }} · {{ $featuredOrder->primaryItemSummary() }}
-                        </div>
-                        <div class="flex-between" style="font-size:0.8rem;">
-                            <span class="text-muted">{{ $featuredOrder->outlet?->name }}</span>
-                            <a href="{{ route('public.track', ['tiket' => $featuredOrder->ticket_code, 'telepon4' => substr(preg_replace('/\D/', '', $featuredOrder->customer_phone), -4)]) }}" class="neu-btn neu-btn-ghost neu-btn-sm">Rincian</a>
-                        </div>
-                    </article>
-                @endif
+                <article class="neu-card-compact" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+                    <div class="flex-between" style="gap:6px;">
+                        <span style="font-size:0.88rem;font-weight:700;">{{ $outlet?->name ?? 'Outlet Plumbon' }}</span>
+                        <span class="neu-badge neu-badge-sage" style="font-size:0.7rem;padding:3px 9px;">Buka setiap hari</span>
+                    </div>
+                    <div class="text-secondary" style="font-size:0.82rem;">
+                        1 mesin 1 pelanggan, ditimbang transparan di outlet, dan notifikasi status di tiap tahap.
+                    </div>
+                    <div class="flex-between" style="font-size:0.8rem;">
+                        <span class="text-muted">{{ $outlet?->open_time ?? '07.00' }}–{{ $outlet?->close_time ?? '21.00' }} WIB</span>
+                        <a href="{{ route('public.area') }}" class="neu-btn neu-btn-ghost neu-btn-sm">Cek area</a>
+                    </div>
+                </article>
             </div>
         </div>
     </div>

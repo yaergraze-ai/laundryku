@@ -401,6 +401,9 @@ class CompleteScreensParityTest extends TestCase
             ->assertOk()
             ->assertSee('WhatsApp Gateway API');
 
+        config()->set('services.whatsapp.enabled', false);
+        config()->set('services.whatsapp.api_token', '');
+
         $this->actingAs($super)->post('/panel/superadmin/pengaturan/test-whatsapp', [
             'test_phone' => '081234567890',
         ])->assertSessionHasErrors('wa_test');

@@ -18,7 +18,7 @@
 
             <div class="neu-field">
                 <label class="neu-label" for="identity">Nomor WhatsApp atau email</label>
-                <input id="identity" type="text" name="identity" class="neu-input" value="{{ old('identity') }}" placeholder="081234567890 atau nama@email.com" autocomplete="username" required autofocus>
+                <input id="identity" type="text" name="identity" class="neu-input" value="{{ old('identity') }}" placeholder="Nomor WhatsApp atau email" autocomplete="username" required autofocus>
             </div>
 
             <button type="button" class="neu-btn neu-btn-primary" style="width:100%;" data-auth-next>Selanjutnya</button>
