@@ -223,7 +223,7 @@ function CourierRouteApp({ apiUrl, initialTab = 'active' }) {
     return (
         <div>
             <div className="neu-kanban-toolbar mb-3">
-                <div className="neu-tab-bar" role="group" aria-label="Filter status tugas kurir">
+                <div className="neu-filter-strip" role="group" aria-label="Filter status tugas kurir">
                     {[
                         { key: 'pool', label: `Orderan tersedia (${poolCount})` },
                         { key: 'active', label: `Tugas saya (${myActiveCount})` },
@@ -237,7 +237,7 @@ function CourierRouteApp({ apiUrl, initialTab = 'active' }) {
                                 setSelectedTaskId(null);
                                 setTab(opt.key);
                             }}
-                            className={`neu-btn neu-btn-sm ${tab === opt.key ? 'neu-btn-slate' : 'neu-btn-ghost'}`}
+                            className={`neu-filter-chip ${tab === opt.key ? 'is-active' : ''}`}
                         >
                             {opt.label}
                         </button>

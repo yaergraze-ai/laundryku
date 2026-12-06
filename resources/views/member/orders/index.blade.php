@@ -7,19 +7,19 @@
         <h1 style="font-size:clamp(1.65rem, 3vw, 2rem);">Pesanan, komplain &amp; ulasan</h1>
         <p class="text-secondary" style="margin:4px 0 0;">Pantau cucian berjalan atau pesan ulang dari riwayat sebelumnya.</p>
     </div>
-    <a href="{{ route('member.wizard') }}" class="neu-btn neu-btn-primary">Pesan jemput</a>
+    <a href="{{ route('member.wizard') }}" class="neu-btn neu-btn-primary neu-hide-mobile-nav">Pesan jemput</a>
 </div>
 
-<div class="neu-tab-bar mb-3">
-    <a href="{{ route('member.orders.index') }}" class="neu-btn neu-btn-sm neu-btn-slate">Riwayat pesanan</a>
-    <a href="{{ route('member.complaints.index') }}" class="neu-btn neu-btn-sm neu-btn-ghost">Komplain saya ({{ $complaintsCount ?? 0 }})</a>
-    <a href="{{ route('member.reviews.index') }}" class="neu-btn neu-btn-sm neu-btn-ghost">Ulasan saya ({{ $reviewsCount ?? 0 }})</a>
+<div class="neu-segmented mb-3" role="tablist" aria-label="Kategori aktivitas member">
+    <a href="{{ route('member.orders.index') }}" class="neu-segmented-item is-active">Riwayat pesanan</a>
+    <a href="{{ route('member.complaints.index') }}" class="neu-segmented-item">Komplain saya ({{ $complaintsCount ?? 0 }})</a>
+    <a href="{{ route('member.reviews.index') }}" class="neu-segmented-item">Ulasan saya ({{ $reviewsCount ?? 0 }})</a>
 </div>
 
-<div class="flex-gap mb-4">
-    <a href="{{ route('member.orders.index', ['filter' => 'all']) }}" class="neu-btn neu-btn-sm {{ $filter === 'all' ? 'neu-btn-terracotta neu-btn-primary' : 'neu-btn-ghost' }}">Semua</a>
-    <a href="{{ route('member.orders.index', ['filter' => 'active']) }}" class="neu-btn neu-btn-sm {{ $filter === 'active' ? 'neu-btn-terracotta neu-btn-primary' : 'neu-btn-ghost' }}">Sedang berjalan</a>
-    <a href="{{ route('member.orders.index', ['filter' => 'done']) }}" class="neu-btn neu-btn-sm {{ $filter === 'done' ? 'neu-btn-terracotta neu-btn-primary' : 'neu-btn-ghost' }}">Selesai / Batal</a>
+<div class="neu-filter-strip mb-4" aria-label="Filter status pesanan">
+    <a href="{{ route('member.orders.index', ['filter' => 'all']) }}" class="neu-filter-chip {{ $filter === 'all' ? 'is-active' : '' }}">Semua</a>
+    <a href="{{ route('member.orders.index', ['filter' => 'active']) }}" class="neu-filter-chip {{ $filter === 'active' ? 'is-active' : '' }}">Sedang berjalan</a>
+    <a href="{{ route('member.orders.index', ['filter' => 'done']) }}" class="neu-filter-chip {{ $filter === 'done' ? 'is-active' : '' }}">Selesai / Batal</a>
 </div>
 
 @if($orders->isEmpty())

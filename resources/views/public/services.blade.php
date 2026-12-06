@@ -70,6 +70,7 @@
                     <div class="neu-field">
                         <label class="neu-label" for="calc-service">Jenis layanan</label>
                         <select id="calc-service" name="service_id" class="neu-select">
+                            <option value="">-- Pilih layanan terlebih dahulu --</option>
                             @foreach($services as $svc)
                                 <option value="{{ $svc->id }}">{{ $svc->name }} (Rp{{ number_format($svc->price, 0, ',', '.') }}/{{ $svc->unit }})</option>
                             @endforeach
@@ -108,9 +109,9 @@
                             <strong id="calc-out-total" class="font-mono text-terracotta" style="font-size:1.3rem;">-</strong>
                         </div>
                     </div>
-                    <p id="calc-out-note" class="neu-hint mt-2"></p>
+                    <p id="calc-out-note" class="neu-hint mt-2">Pilih salah satu layanan di daftar untuk menghitung estimasi dan melanjutkan pemesanan.</p>
 
-                    <a href="{{ route('member.wizard', ['outlet_id' => $selectedOutlet?->id]) }}" class="neu-btn neu-btn-primary mt-3" style="width:100%;">
+                    <a id="calc-order-btn" href="{{ route('member.wizard', ['outlet_id' => $selectedOutlet?->id]) }}" data-base-url="{{ route('member.wizard', ['outlet_id' => $selectedOutlet?->id]) }}" class="neu-btn neu-btn-primary mt-3 is-disabled" aria-disabled="true" style="width:100%;">
                         Pesan layanan sekarang
                     </a>
                 </form>

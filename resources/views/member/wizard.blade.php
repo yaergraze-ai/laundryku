@@ -71,8 +71,10 @@
                 </div>
 
                 <div class="flex-between mt-3">
-                    <span></span>
-                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Penjemputan</button>
+                    <span>
+                        <span id="wizard-step1-hint" class="neu-hint" style="display:block;">Pilih salah satu layanan untuk mengaktifkan langkah berikutnya.</span>
+                    </span>
+                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next disabled aria-disabled="true">Lanjut ke Penjemputan</button>
                 </div>
             </div>
 
@@ -121,22 +123,103 @@
 
                     <div id="wizard-address-map-section">
                         @php $primaryAddr = $member->addresses->firstWhere('is_primary', true) ?? $member->addresses->first(); @endphp
-                        @if($member->addresses->isNotEmpty())
-                            <div class="neu-field">
-                                <label class="neu-label" for="wizard-saved-address">Pilih dari buku alamat tersimpan</label>
-                                <select id="wizard-saved-address" class="neu-select">
-                                    @foreach($member->addresses as $addr)
-                                        <option value="{{ $addr->id }}" data-address="{{ $addr->full_address }}" data-note="{{ $addr->courier_note }}" data-lat="{{ $addr->latitude }}" data-lng="{{ $addr->longitude }}" {{ $primaryAddr?->id === $addr->id ? 'selected' : '' }}>
-                                            {{ $addr->label }} — {{ $addr->full_address }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endif
 
                         <div class="neu-field">
-                            <label class="neu-label" for="wizard-pickup-address">Alamat penjemputan / pengantaran kurir</label>
-                            <textarea id="wizard-pickup-address" name="pickup_address" class="neu-textarea">{{ old('pickup_address', $primaryAddr?->full_address ?? '') }}</textarea>
+                            <div class="flex-between mb-1">
+                                <span class="neu-label" style="margin:0;">Pilih alamat penjemputan</span>
+                                <a href="{{ route('member.addresses') }}" class="neu-btn neu-btn-ghost neu-btn-xs">Kelola Buku Alamat</a>
+                            </div>
+                            <div class="neu-addr-option-list" id="wizard-saved-addresses">
+                                @foreach($member->addresses as $addr)
+                                    @php $isSel = $primaryAddr && $primaryAddr->id === $addr->id; @endphp
+                                    <button
+                                        type="button"
+                                        class="neu-addr-option {{ $isSel ? 'is-selected' : '' }}"
+                                        data-addr-card="{{ $addr->id }}"
+                                        data-address="{{ $addr->full_address }}"
+                                        data-note="{{ $addr->courier_note }}"
+                                        data-lat="{{ $addr->latitude }}"
+                                        data-lng="{{ $addr->longitude }}"
+                                    >
+                                        <div class="neu-addr-option-head">
+                                            <div class="flex-gap" style="gap:6px;">
+                                                <span class="neu-badge neu-badge-slate">{{ $addr->label }}</span>
+                                                @if($addr->is_primary)
+                                                    <span class="neu-badge neu-badge-sage">Utama</span>
+                                                @endif
+                                            </div>
+                                            <span class="text-muted" style="font-size:0.78rem;">{{ $addr->recipient_name }} · <span class="font-mono">{{ $addr->recipient_phone }}</span></span>
+                                        </div>
+                                        <div class="neu-addr-option-body">{{ $addr->full_address }}</div>
+                                        @if($addr->courier_note)
+                                            <div class="neu-addr-option-note">Patokan: {{ $addr->courier_note }}</div>
+                                        @endif
+                                    </button>
+                                @endforeach
+
+                                <button
+                                    type="button"
+                                    class="neu-addr-option neu-addr-option-custom {{ $member->addresses->isEmpty() ? 'is-selected' : '' }}"
+                                    data-addr-card="custom"
+                                >
+                                    <strong>+ Gunakan Alamat / Titik Lokasi Lain</strong>
+                                    <span class="text-muted" style="font-size:0.8rem;">Cari alamat atau arahkan pin peta ke lokasi penjemputan baru.</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="neu-field" style="position:relative;">
+                            <label class="neu-label" for="wizard-map-search">Cari jalan, area, atau kecamatan</label>
+                            <div class="neu-inline-group">
+                                <input id="wizard-map-search" type="text" class="neu-input" placeholder="Ketik jalan / kelurahan untuk cari titik..." autocomplete="off">
+                                <button id="wizard-map-search-btn" type="button" class="neu-btn neu-btn-slate neu-btn-sm">Cari</button>
+                                <button id="wizard-map-gps-btn" type="button" class="neu-btn neu-btn-ghost neu-btn-sm">Lokasi Saat Ini</button>
+                            </div>
+                            <div id="wizard-geo-results" class="neu-geo-results is-hidden" role="listbox" aria-label="Saran lokasi peta"></div>
+                        </div>
+
+                        <div class="neu-field">
+                            <span class="neu-label">Pinpoint lokasi jemput / antar pada peta</span>
+                            <div
+                                id="wizard-map-picker"
+                                class="neu-map-frame"
+                                style="height:260px;"
+                                data-map-picker
+                                data-center-pin="1"
+                                data-outlet-id="{{ $selectedOutlet?->id ?? 1 }}"
+                                data-outlet-lat="{{ $selectedOutlet?->latitude ?? -6.7058 }}"
+                                data-outlet-lng="{{ $selectedOutlet?->longitude ?? 108.4744 }}"
+                                data-radius-km="{{ $selectedOutlet?->max_radius_km ?? 8 }}"
+                                data-init-lat="{{ $primaryAddr?->latitude ?? ($selectedOutlet?->latitude ?? -6.7058) }}"
+                                data-init-lng="{{ $primaryAddr?->longitude ?? ($selectedOutlet?->longitude ?? 108.4744) }}"
+                                data-lat-input="wizard-pickup-lat"
+                                data-lng-input="wizard-pickup-lng"
+                                data-search-input="wizard-map-search"
+                                data-search-btn="wizard-map-search-btn"
+                                data-gps-btn="wizard-map-gps-btn"
+                                data-results-box="wizard-geo-results"
+                                data-address-preview="wizard-pin-preview"
+                                data-outlet-select="wiz-outlet"
+                                data-status-box="wizard-shipping-status"
+                                data-geocode-endpoint="{{ route('api.geocode') }}"
+                                data-reverse-endpoint="{{ route('api.reverse-geocode') }}"
+                                data-shipping-endpoint="{{ route('api.shipping') }}"
+                            ></div>
+                            <div id="wizard-pin-preview" class="neu-well-sm mt-2 flex-between is-hidden" style="gap:8px;font-size:0.82rem;">
+                                <div style="min-width:0;">
+                                    <strong class="text-terracotta" style="display:block;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.04em;">Alamat pada pin peta</strong>
+                                    <span data-pin-label class="text-secondary">-</span>
+                                </div>
+                                <button type="button" class="neu-btn neu-btn-ghost neu-btn-xs" data-apply-wizard-pin>Pakai alamat pin</button>
+                            </div>
+                            <div id="wizard-shipping-status" class="neu-alert neu-alert-info mt-2" style="margin-bottom:0;">
+                                Geser peta untuk mengarahkan pin oranye tepat ke titik jemput Anda.
+                            </div>
+                        </div>
+
+                        <div class="neu-field">
+                            <label class="neu-label" for="wizard-pickup-address">Detail alamat penjemputan / pengantaran kurir</label>
+                            <textarea id="wizard-pickup-address" name="pickup_address" class="neu-textarea" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan...">{{ old('pickup_address', $primaryAddr?->full_address ?? '') }}</textarea>
                         </div>
 
                         <div class="neu-field">
@@ -146,29 +229,6 @@
 
                         <input type="hidden" id="wizard-pickup-lat" name="pickup_lat" value="{{ old('pickup_lat', $primaryAddr?->latitude ?? ($selectedOutlet?->latitude ?? -6.7058)) }}">
                         <input type="hidden" id="wizard-pickup-lng" name="pickup_lng" value="{{ old('pickup_lng', $primaryAddr?->longitude ?? ($selectedOutlet?->longitude ?? 108.4744)) }}">
-
-                        <div class="neu-field">
-                            <span class="neu-label">Pin lokasi jemput / antar pada peta</span>
-                            <div
-                                class="neu-map-frame"
-                                style="height:260px;"
-                                data-map-picker
-                                data-outlet-id="{{ $selectedOutlet?->id ?? 1 }}"
-                                data-outlet-lat="{{ $selectedOutlet?->latitude ?? -6.7058 }}"
-                                data-outlet-lng="{{ $selectedOutlet?->longitude ?? 108.4744 }}"
-                                data-radius-km="{{ $selectedOutlet?->max_radius_km ?? 8 }}"
-                                data-init-lat="{{ $primaryAddr?->latitude ?? ($selectedOutlet?->latitude ?? -6.7058) }}"
-                                data-init-lng="{{ $primaryAddr?->longitude ?? ($selectedOutlet?->longitude ?? 108.4744) }}"
-                                data-lat-input="wizard-pickup-lat"
-                                data-lng-input="wizard-pickup-lng"
-                                data-outlet-select="wiz-outlet"
-                                data-status-box="wizard-shipping-status"
-                                data-shipping-endpoint="{{ route('api.shipping') }}"
-                            ></div>
-                            <div id="wizard-shipping-status" class="neu-alert neu-alert-info mt-2" style="margin-bottom:0;">
-                                Klik peta untuk memindahkan pin lokasi jemput / antar.
-                            </div>
-                        </div>
                     </div>
 
                     <div id="wizard-self-dropoff-msg" class="neu-alert neu-alert-info is-hidden">
@@ -176,6 +236,7 @@
                     </div>
                 </div>
 
+                <div id="wizard-step2-hint" class="neu-hint mt-2"></div>
                 <div class="flex-between mt-3">
                     <button type="button" class="neu-btn neu-btn-ghost" data-wizard-prev>Kembali</button>
                     <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Pengembalian</button>
@@ -274,7 +335,7 @@
 
                 <div class="flex-between mt-3">
                     <button type="button" class="neu-btn neu-btn-ghost" data-wizard-prev>Kembali</button>
-                    <button type="submit" class="neu-btn neu-btn-sage">Konfirmasi &amp; Buat Pesanan</button>
+                    <button type="submit" class="neu-btn neu-btn-sage" data-wizard-submit>Konfirmasi &amp; Buat Pesanan</button>
                 </div>
             </div>
         </div>

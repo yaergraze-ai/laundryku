@@ -1686,9 +1686,20 @@ a:hover {
     }
 }
 
+@media (max-width: 1240px) and (min-width: 961px) {
+    .neu-member-navbar .neu-nav-links {
+        gap: 2px;
+    }
+
+    .neu-member-navbar .neu-nav-link {
+        padding: 7px 9px;
+        font-size: 0.82rem;
+    }
+}
+
 @media (max-width: 1080px) {
-    .neu-btn-icon.neu-nav-toggle,
-    .neu-nav-toggle {
+    .neu-public-navbar .neu-btn-icon.neu-nav-toggle,
+    .neu-public-navbar .neu-nav-toggle {
         display: inline-flex;
     }
 
@@ -1713,7 +1724,7 @@ a:hover {
         padding: 8px 0;
     }
 
-    .neu-nav-links {
+    .neu-public-navbar .neu-nav-links {
         display: none;
         position: absolute;
         top: 100%;
@@ -1728,13 +1739,13 @@ a:hover {
         box-shadow: 0 14px 28px rgba(44, 40, 37, 0.14);
     }
 
-    .neu-nav-links.is-open {
+    .neu-public-navbar .neu-nav-links.is-open {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
     }
 
-    .neu-nav-links .neu-nav-link {
+    .neu-public-navbar .neu-nav-links .neu-nav-link {
         width: 100%;
         justify-content: flex-start;
         background: var(--bg-elevated);
@@ -1743,12 +1754,12 @@ a:hover {
         padding: 10px 14px;
     }
 
-    .neu-nav-links .neu-nav-link.is-active {
+    .neu-public-navbar .neu-nav-links .neu-nav-link.is-active {
         background: var(--bg-well);
         box-shadow: var(--neu-inset-sm);
     }
 
-    .neu-nav-links .neu-nav-link::after {
+    .neu-public-navbar .neu-nav-links .neu-nav-link::after {
         display: none;
     }
 
@@ -1810,6 +1821,102 @@ a:hover {
     .neu-stepper {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .neu-table-wrap,
+    .neu-table-flat {
+        overflow-x: visible;
+        background: transparent;
+        box-shadow: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .neu-table,
+    .neu-table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .neu-table thead {
+        display: none;
+    }
+
+    .neu-table tbody tr {
+        display: block;
+        background: linear-gradient(145deg, #F5F1EB 0%, #EAE3D9 100%);
+        border-radius: 16px;
+        box-shadow: var(--neu-raise-sm);
+        border: 1px solid rgba(255, 253, 249, 0.78);
+        padding: 12px 14px;
+        margin-bottom: 12px;
+    }
+
+    .neu-table tbody tr:last-child {
+        margin-bottom: 0;
+    }
+
+    .neu-table tbody td,
+    .neu-panel-content .neu-table tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 0;
+        border-bottom: 1px dashed var(--border-hairline);
+        text-align: right;
+        font-size: 0.85rem;
+        overflow-wrap: anywhere;
+    }
+
+    .neu-table tbody td::before {
+        content: attr(data-label);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-muted);
+        text-align: left;
+        flex: 0 0 auto;
+        max-width: 44%;
+        padding-top: 2px;
+    }
+
+    .neu-table tbody td[data-label='']::before {
+        display: none;
+    }
+
+    .neu-table tbody td.neu-td-stack,
+    .neu-panel-content .neu-table tbody td.neu-td-stack {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+        gap: 6px;
+    }
+
+    .neu-table tbody td.neu-td-stack::before {
+        max-width: 100%;
+    }
+
+    .neu-table tbody td.neu-td-stack .flex-gap {
+        justify-content: flex-start;
+    }
+
+    .neu-table tbody td[colspan],
+    .neu-panel-content .neu-table tbody td[colspan] {
+        display: block;
+        text-align: center;
+        border-bottom: 0;
+    }
+
+    .neu-table tbody td[colspan]::before {
+        display: none;
+    }
+
+    .neu-table tbody td:last-child,
+    .neu-panel-content .neu-table tbody td:last-child {
+        border-bottom: 0;
+        padding-bottom: 2px;
+    }
 }
 
 @media (max-width: 720px) {
@@ -1839,12 +1946,6 @@ a:hover {
         border-radius: 12px;
     }
 
-    .neu-table th,
-    .neu-table td {
-        padding: 11px 12px;
-        font-size: 0.84rem;
-    }
-
     .neu-search-field {
         max-width: 100%;
     }
@@ -1855,7 +1956,7 @@ a:hover {
 }
 
 @media (max-width: 540px) {
-    .neu-nav-links.is-open {
+    .neu-public-navbar .neu-nav-links.is-open {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -2310,8 +2411,16 @@ html.lenis, html.lenis body {
 }
 
 @media (max-width: 960px) {
-    body {
+    body.has-bottom-nav {
         padding-bottom: 92px;
+    }
+
+    .neu-member-navbar .neu-nav-links {
+        display: none;
+    }
+
+    .neu-hide-mobile-nav {
+        display: none !important;
     }
 
     .neu-bottom-nav {
@@ -2536,14 +2645,16 @@ html.lenis, html.lenis body {
     animation: neuCaretBlink 850ms steps(1) infinite;
 }
 
-/* ---------- Centered Stepped Auth ---------- */
-.neu-auth-body {
-    height: auto;
-    min-height: 100dvh;
+/* ---------- Centered Zero-Scroll Stepped Auth ---------- */
+html:has(.neu-auth-body),
+body.neu-auth-body {
+    height: 100dvh;
+    max-height: 100dvh;
     display: flex;
     flex-direction: column;
-    overflow-x: clip;
-    overflow-y: auto;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
 }
 
 .neu-auth-navbar {
@@ -2563,14 +2674,35 @@ html.lenis, html.lenis body {
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 10px var(--container-pad);
+    overflow: hidden;
+}
+
+.neu-auth-body.is-auth-typing .neu-auth-main {
+    align-items: flex-start;
+    padding-top: 8px;
+}
+
+.neu-auth-body.is-auth-typing .neu-auth-card {
     padding: 14px 16px;
-    overflow-y: auto;
+}
+
+.neu-auth-body.is-auth-typing .neu-auth-step .neu-field {
+    margin-bottom: 8px;
+}
+
+.neu-auth-body.is-auth-typing .neu-auth-security {
+    display: none;
 }
 
 .neu-auth-shell {
     width: 100%;
     max-width: 456px;
     margin: auto;
+}
+
+.neu-auth-body.is-auth-typing .neu-auth-shell {
+    margin-top: 0;
 }
 
 .neu-auth-card {
@@ -2643,22 +2775,300 @@ html.lenis, html.lenis body {
     text-align: center;
 }
 
-@media (max-height: 540px) {
-    .neu-auth-body {
-        height: auto;
-        overflow-y: auto;
-    }
-    .neu-auth-main {
+@media (max-height: 430px) {
+    .neu-auth-body:not(.is-auth-typing) .neu-auth-main {
         align-items: flex-start;
-        padding: 16px;
+        overflow-y: auto;
+        padding: 12px var(--container-pad);
     }
 }
 
-/* ---------- Member & Panel Parity Components ---------- */
+/* ---------- Disabled Gates, Clean Segmented Tabs, Filter Strips & Shopee Addresses ---------- */
+.neu-btn[disabled],
+.neu-btn.is-disabled,
+.neu-step-pill[disabled] {
+    opacity: 0.48;
+    cursor: not-allowed;
+    pointer-events: none;
+    box-shadow: none;
+    transform: none !important;
+}
+
+.neu-service-row.is-selected {
+    border-color: var(--accent-terracotta);
+    background: var(--bg-well);
+    box-shadow: var(--neu-inset-sm);
+}
+
 .neu-tab-bar {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+.neu-segmented {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--bg-well);
+    box-shadow: var(--neu-inset-sm);
+    width: 100%;
+    max-width: 560px;
+}
+
+.neu-segmented-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 38px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    font-size: clamp(0.74rem, 2.3vw, 0.84rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink-secondary);
+    text-decoration: none;
+    transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.neu-segmented-item:hover {
+    color: var(--ink-primary);
+}
+
+.neu-segmented-item.is-active {
+    background: linear-gradient(145deg, #F8F5F0 0%, #EBE4DA 100%);
+    color: var(--accent-terracotta);
+    box-shadow: var(--neu-raise-sm);
+}
+
+.neu-filter-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.neu-filter-chip {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border-hairline);
+    background: rgba(246, 242, 236, 0.72);
+    color: var(--ink-secondary);
+    font-family: inherit;
+    font-size: 0.79rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.neu-filter-chip:hover {
+    border-color: rgba(184, 93, 59, 0.42);
+    color: var(--ink-primary);
+}
+
+.neu-filter-chip.is-active {
+    background: var(--accent-terracotta);
+    border-color: var(--accent-terracotta);
+    color: #FAF6F0;
+}
+
+/* Shopee-Style Address Cards & Map Pinpoint */
+.neu-shopee-addr-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.neu-shopee-addr-card.is-primary {
+    border-color: rgba(61, 107, 89, 0.42);
+}
+
+.neu-shopee-addr-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.neu-shopee-addr-ident {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.neu-shopee-addr-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.neu-pin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--accent-sage-soft);
+    color: var(--accent-sage);
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.neu-shopee-addr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    margin-top: 2px;
+    border-top: 1px dashed var(--border-hairline);
+}
+
+.neu-addr-section-title {
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+.neu-label-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.neu-addr-option-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.neu-addr-option {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(145deg, #F5F1EB 0%, #EAE3D9 100%);
+    box-shadow: var(--neu-raise-sm);
+    border: 1.5px solid rgba(255, 253, 249, 0.78);
+    color: var(--ink-primary);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.neu-addr-option.is-selected {
+    background: var(--bg-well);
+    box-shadow: var(--neu-inset-sm);
+    border-color: var(--accent-terracotta);
+}
+
+.neu-addr-option-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.neu-addr-option-body {
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.neu-addr-option-note {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+.neu-map-stage {
+    position: relative;
+}
+
+.neu-map-center-pin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -100%);
+    z-index: 450;
+    pointer-events: none;
+    transition: transform 180ms var(--ease-spring);
+}
+
+.neu-map-center-pin.is-moving {
+    transform: translate(-50%, -118%) scale(1.06);
+}
+
+.neu-geo-results {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 500;
+    background: var(--bg-surface-warm);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--neu-raise);
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.neu-geo-item {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font: inherit;
+    color: var(--ink-primary);
+}
+
+.neu-geo-item:hover {
+    background: var(--bg-well);
+}
+
+.neu-geo-item strong {
+    font-size: 0.84rem;
+    line-height: 1.3;
+}
+
+.neu-geo-item span {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
 }
 
 .neu-complaint-steps {

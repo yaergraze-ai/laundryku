@@ -421,8 +421,6 @@
         </div>
     </div>
 
-    @include('partials.mobile-bottom-nav')
-
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
     @stack('scripts')

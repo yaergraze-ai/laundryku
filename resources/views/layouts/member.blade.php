@@ -17,6 +17,7 @@
     @stack('vite')
 </head>
 <body
+    class="has-bottom-nav"
     data-socket-url="{{ config('services.realtime.socket_url') }}"
     data-socket-user="{{ auth()->id() }}"
     data-socket-user-token="{{ \App\Services\RealtimeBroadcaster::signRoomToken('user:' . auth()->id()) }}"
@@ -27,7 +28,7 @@
         $unreadCount = auth()->user()->unreadNotificationCount();
         $unreadChatCount = (int) \App\Models\ChatConversation::where('member_id', auth()->id())->sum('unread_for_member');
     @endphp
-    <header class="neu-navbar">
+    <header class="neu-navbar neu-member-navbar">
         <div class="neu-container neu-navbar-inner">
             <a href="{{ route('member.dashboard') }}" class="neu-brand">
                 <span class="neu-brand-mark">@include('partials.icon', ['name' => 'droplet', 'size' => 22])</span>
@@ -50,6 +51,12 @@
             </nav>
 
             <div class="neu-nav-right">
+                <a href="{{ route('member.chat') }}" class="neu-btn-icon" aria-label="Chat outlet">
+                    @include('partials.icon', ['name' => 'message', 'size' => 18])
+                    @if($unreadChatCount > 0)
+                        <span class="neu-icon-badge">{{ $unreadChatCount }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('member.notifications') }}" class="neu-btn-icon" aria-label="Notifikasi">
                     @include('partials.icon', ['name' => 'bell', 'size' => 18])
                     @if($unreadCount > 0)
@@ -62,9 +69,6 @@
                         @include('partials.icon', ['name' => 'logout', 'size' => 16]) Keluar
                     </button>
                 </form>
-                <button type="button" class="neu-btn-icon neu-nav-toggle" data-toggle-target="member-nav-links" aria-controls="member-nav-links" aria-expanded="false" aria-label="Buka menu navigasi">
-                    @include('partials.icon', ['name' => 'menu', 'size' => 18])
-                </button>
             </div>
         </div>
     </header>

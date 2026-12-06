@@ -36,7 +36,7 @@ class OrderWizardController extends Controller
             ? Addon::where('outlet_id', $selectedOutlet->id)->where('is_active', true)->orderBy('id')->get()
             : collect();
 
-        $preselectedServiceId = (int) ($request->query('service_id') ?: ($services->first()?->id ?? 0));
+        $preselectedServiceId = (int) $request->query('service_id', 0);
         $today = now()->toDateString();
 
         $pickupSlots = $selectedOutlet

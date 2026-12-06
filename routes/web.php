@@ -64,6 +64,7 @@ Route::get('/faq', [PublicController::class, 'faq'])->name('public.faq');
 // Public AJAX endpoints (CSRF protected on POST)
 Route::post('/api/estimasi-harga', [PublicController::class, 'estimatePrice'])->middleware('throttle:40,1')->name('api.estimate');
 Route::get('/api/geocode', [PublicController::class, 'geocode'])->middleware('throttle:30,1')->name('api.geocode');
+Route::get('/api/reverse-geocode', [PublicController::class, 'reverseGeocode'])->middleware('throttle:40,1')->name('api.reverse-geocode');
 Route::post('/api/cek-ongkir', [PublicController::class, 'checkShipping'])->middleware('throttle:40,1')->name('api.shipping');
 
 /*

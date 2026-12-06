@@ -12,10 +12,10 @@
     @endif
 </div>
 
-<div class="neu-tab-bar mb-4">
-    <a href="{{ route('member.orders.index') }}" class="neu-btn neu-btn-sm neu-btn-ghost">Riwayat pesanan</a>
-    <a href="{{ route('member.complaints.index') }}" class="neu-btn neu-btn-sm neu-btn-slate">Komplain saya ({{ $complaintsCount }})</a>
-    <a href="{{ route('member.reviews.index') }}" class="neu-btn neu-btn-sm neu-btn-ghost">Ulasan saya ({{ $reviewsCount }})</a>
+<div class="neu-segmented mb-4" role="tablist" aria-label="Kategori aktivitas member">
+    <a href="{{ route('member.orders.index') }}" class="neu-segmented-item">Riwayat pesanan</a>
+    <a href="{{ route('member.complaints.index') }}" class="neu-segmented-item is-active">Komplain saya ({{ $complaintsCount }})</a>
+    <a href="{{ route('member.reviews.index') }}" class="neu-segmented-item">Ulasan saya ({{ $reviewsCount }})</a>
 </div>
 
 @if($complaints->isEmpty())

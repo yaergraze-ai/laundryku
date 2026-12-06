@@ -91,6 +91,43 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Auto-hydrate responsive card labels on tables for <=768px viewports
+    const hydrateResponsiveTables = (root = document) => {
+        if (!root || typeof root.querySelectorAll !== 'function') return;
+        root.querySelectorAll('table.neu-table').forEach((table) => {
+            const headers = Array.from(table.querySelectorAll('thead th')).map((th) =>
+                (th.textContent || '')
+                    .replace(/\s*\((?:A-Z|Z-A)\)\s*$/i, '')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+            );
+            if (headers.length === 0) return;
+
+            table.querySelectorAll('tbody tr').forEach((tr) => {
+                let colIdx = 0;
+                Array.from(tr.children).forEach((cell) => {
+                    if (cell.tagName !== 'TD') return;
+                    const span = Math.max(1, Number(cell.getAttribute('colspan') || 1));
+                    if (!cell.hasAttribute('colspan') && !cell.dataset.label) {
+                        cell.dataset.label = headers[colIdx] || '';
+                    }
+                    if (!cell.hasAttribute('colspan') && cell.querySelector('form, .neu-btn, details, select')) {
+                        cell.classList.add('neu-td-stack');
+                    }
+                    colIdx += span;
+                });
+            });
+        });
+    };
+
+    hydrateResponsiveTables(document);
+
+    const tanstackRoot = document.getElementById('orders-tanstack-root');
+    if (tanstackRoot && 'MutationObserver' in window) {
+        const obs = new MutationObserver(() => hydrateResponsiveTables(tanstackRoot));
+        obs.observe(tanstackRoot, { childList: true, subtree: true });
+    }
+
     // Copy to clipboard buttons
     document.querySelectorAll('[data-copy]').forEach((btn) => {
         btn.addEventListener('click', async () => {
@@ -191,6 +228,42 @@ document.addEventListener('DOMContentLoaded', () => {
             if (m) m.classList.remove('is-open');
         });
     });
+
+    // Lock auth pages from vertical scroll/bounce while user is typing
+    if (document.body.classList.contains('neu-auth-body')) {
+        let typingBlurTimer = null;
+        const resetAuthViewportScroll = () => {
+            if (window.scrollY !== 0 || window.scrollX !== 0) {
+                window.scrollTo(0, 0);
+            }
+        };
+
+        document.addEventListener('focusin', (e) => {
+            if (e.target && e.target.matches('input, textarea, select')) {
+                clearTimeout(typingBlurTimer);
+                document.body.classList.add('is-auth-typing');
+                resetAuthViewportScroll();
+                setTimeout(resetAuthViewportScroll, 120);
+            }
+        });
+
+        document.addEventListener('focusout', () => {
+            clearTimeout(typingBlurTimer);
+            typingBlurTimer = setTimeout(() => {
+                const active = document.activeElement;
+                if (!active || !active.matches('input, textarea, select')) {
+                    document.body.classList.remove('is-auth-typing');
+                    resetAuthViewportScroll();
+                }
+            }, 90);
+        });
+
+        document.addEventListener('touchmove', (e) => {
+            if (document.body.classList.contains('is-auth-typing')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    }
 
     // Stepped zero-scroll auth forms
     document.querySelectorAll('[data-auth-wizard]').forEach((form) => {

@@ -134,6 +134,11 @@ class MidtransAndApiTest extends TestCase
             ->assertSee('illustration-courier-pickup.jpg')
             ->assertSee('three-linen-stage')
             ->assertSee('js-promo-swiper')
+            ->assertDontSee('neu-bottom-nav');
+
+        $budi = User::where('email', 'budi@laundryku.test')->firstOrFail();
+        $this->actingAs($budi)->get('/member')
+            ->assertOk()
             ->assertSee('neu-bottom-nav')
             ->assertSee('neu-bottom-fab');
 

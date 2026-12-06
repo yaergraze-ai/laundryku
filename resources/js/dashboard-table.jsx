@@ -161,7 +161,7 @@ function OrdersTanStackTable({ apiUrl, ordersUrl = '/panel/pesanan', title = 'Pe
                 </div>
             </div>
 
-            <div className="flex-gap mb-3">
+            <div className="neu-filter-strip mb-3">
                 {[
                     { key: 'all', label: `Semua (${data.length})` },
                     { key: 'active', label: 'Sedang Diproses' },
@@ -172,7 +172,7 @@ function OrdersTanStackTable({ apiUrl, ordersUrl = '/panel/pesanan', title = 'Pe
                         key={chip.key}
                         type="button"
                         onClick={() => setStatusFilter(chip.key)}
-                        className={`neu-btn neu-btn-sm ${statusFilter === chip.key ? 'neu-btn-slate' : 'neu-btn-ghost'}`}
+                        className={`neu-filter-chip ${statusFilter === chip.key ? 'is-active' : ''}`}
                     >
                         {chip.label}
                     </button>
@@ -212,7 +212,11 @@ function OrdersTanStackTable({ apiUrl, ordersUrl = '/panel/pesanan', title = 'Pe
                                     table.getRowModel().rows.map((row) => (
                                         <tr key={row.id}>
                                             {row.getVisibleCells().map((cell) => (
-                                                <td key={cell.id}>
+                                                <td
+                                                    key={cell.id}
+                                                    data-label={typeof cell.column.columnDef.header === 'string' ? cell.column.columnDef.header : ''}
+                                                    className={cell.column.id === 'actions' ? 'neu-td-stack' : ''}
+                                                >
                                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                                 </td>
                                             ))}

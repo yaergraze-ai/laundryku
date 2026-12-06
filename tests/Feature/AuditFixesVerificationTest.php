@@ -373,4 +373,47 @@ class AuditFixesVerificationTest extends TestCase
         ])->assertSessionHasNoErrors()
             ->assertRedirect();
     }
+
+    public function test_navigation_separation_wizard_service_gate_and_shopee_geocoding(): void
+    {
+        $budi = User::where('email', 'budi@laundryku.test')->firstOrFail();
+        $admin = User::where('email', 'admin@laundryku.test')->firstOrFail();
+        $kurir = User::where('email', 'kurir@laundryku.test')->firstOrFail();
+
+        // Bottom nav renders strictly for member portal, never on public or operational panels
+        $this->get('/')->assertOk()->assertDontSee('neu-bottom-nav');
+        $this->actingAs($admin)->get('/panel/dashboard')->assertOk()->assertDontSee('neu-bottom-nav');
+        $this->actingAs($kurir)->get('/panel/kurir/tugas')->assertOk()->assertDontSee('neu-bottom-nav');
+        $this->actingAs($budi)->get('/member')
+            ->assertOk()
+            ->assertSee('has-bottom-nav')
+            ->assertSee('neu-bottom-nav')
+            ->assertSee('neu-bottom-fab');
+
+        // Member order wizard requires explicit service selection before proceeding
+        $wizardEmptyHtml = $this->actingAs($budi)->get('/member/pesan')
+            ->assertOk()
+            ->assertSee('data-wizard-next disabled aria-disabled="true"', false)
+            ->getContent();
+        $this->assertEquals(0, preg_match('/name="service_id"[^>]*checked/', $wizardEmptyHtml));
+
+        $svc = Service::where('is_active', true)->firstOrFail();
+        $wizardPickedHtml = $this->actingAs($budi)->get("/member/pesan?service_id={$svc->id}")
+            ->assertOk()
+            ->getContent();
+        $this->assertEquals(1, preg_match('/name="service_id" value="' . $svc->id . '" checked/', $wizardPickedHtml));
+
+        // Shopee-style geocode multi-result & reverse-geocode endpoints (offline deterministic via Http::fake)
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::response([], 503),
+        ]);
+
+        $this->getJson('/api/geocode?q=plumbon')
+            ->assertOk()
+            ->assertJsonStructure(['lat', 'lng', 'label', 'results' => [['lat', 'lng', 'label', 'district', 'city']]]);
+
+        $this->getJson('/api/reverse-geocode?lat=-6.7058&lng=108.4744')
+            ->assertOk()
+            ->assertJsonStructure(['lat', 'lng', 'label', 'district', 'city', 'province', 'postcode']);
+    }
 }

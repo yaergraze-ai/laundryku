@@ -119,6 +119,179 @@ class PublicController extends Controller
         return view('public.service-area', compact('outlets', 'primaryOutlet', 'tiers'));
     }
 
+    /**
+     * Curated Cirebon reference landmarks for resilient offline/fallback geocoding.
+     */
+    private function localCirebonSpots(): array
+    {
+        return [
+            [
+                'key' => 'plumbon',
+                'lat' => -6.7058,
+                'lng' => 108.4744,
+                'label' => 'Jl. Raya Plumbon, Kec. Plumbon, Kab. Cirebon, Jawa Barat 45155',
+                'street' => 'Jl. Raya Plumbon',
+                'village' => 'Plumbon',
+                'district' => 'Plumbon',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45155',
+            ],
+            [
+                'key' => 'karangmulya',
+                'lat' => -6.7165,
+                'lng' => 108.4852,
+                'label' => 'Desa Karangmulya, Kec. Plumbon, Kab. Cirebon, Jawa Barat 45155',
+                'street' => 'Jl. Karangmulya',
+                'village' => 'Karangmulya',
+                'district' => 'Plumbon',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45155',
+            ],
+            [
+                'key' => 'kedungdawa',
+                'lat' => -6.7192,
+                'lng' => 108.5110,
+                'label' => 'Desa Kedungdawa, Kec. Kedawung, Kab. Cirebon, Jawa Barat 45153',
+                'street' => 'Jl. Kedungdawa',
+                'village' => 'Kedungdawa',
+                'district' => 'Kedawung',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45153',
+            ],
+            [
+                'key' => 'weru',
+                'lat' => -6.7095,
+                'lng' => 108.4981,
+                'label' => 'Desa Weru Lor, Kec. Weru, Kab. Cirebon, Jawa Barat 45154',
+                'street' => 'Jl. Fatahillah',
+                'village' => 'Weru Lor',
+                'district' => 'Weru',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45154',
+            ],
+            [
+                'key' => 'kesambi',
+                'lat' => -6.7320,
+                'lng' => 108.5523,
+                'label' => 'Jl. Kesambi Raya, Kec. Kesambi, Kota Cirebon, Jawa Barat 45134',
+                'street' => 'Jl. Kesambi Raya',
+                'village' => 'Kesambi',
+                'district' => 'Kesambi',
+                'city' => 'Kota Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45134',
+            ],
+            [
+                'key' => 'palimanan',
+                'lat' => -6.7105,
+                'lng' => 108.4368,
+                'label' => 'Pasar Palimanan, Kec. Palimanan, Kab. Cirebon, Jawa Barat 45161',
+                'street' => 'Jl. Raya Palimanan',
+                'village' => 'Pegagan',
+                'district' => 'Palimanan',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45161',
+            ],
+            [
+                'key' => 'sumber',
+                'lat' => -6.7595,
+                'lng' => 108.4819,
+                'label' => 'Alun-Alun Sumber, Kec. Sumber, Kab. Cirebon, Jawa Barat 45611',
+                'street' => 'Jl. R. Dewi Sartika',
+                'village' => 'Sumber',
+                'district' => 'Sumber',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45611',
+            ],
+            [
+                'key' => 'harjamukti',
+                'lat' => -6.7485,
+                'lng' => 108.5542,
+                'label' => 'Perumnas Harjamukti, Kec. Harjamukti, Kota Cirebon, Jawa Barat 45143',
+                'street' => 'Jl. Jend. Ahmad Yani',
+                'village' => 'Larangan',
+                'district' => 'Harjamukti',
+                'city' => 'Kota Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45143',
+            ],
+            [
+                'key' => 'kejaksan',
+                'lat' => -6.7064,
+                'lng' => 108.5570,
+                'label' => 'Stasiun Kejaksan, Kec. Kejaksan, Kota Cirebon, Jawa Barat 45123',
+                'street' => 'Jl. Siliwangi',
+                'village' => 'Kebonbaru',
+                'district' => 'Kejaksan',
+                'city' => 'Kota Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45123',
+            ],
+            [
+                'key' => 'talun',
+                'lat' => -6.7540,
+                'lng' => 108.5162,
+                'label' => 'Kec. Talun (Cirebon Selatan), Kab. Cirebon, Jawa Barat 45171',
+                'street' => 'Jl. Pangeran Cakrabuana',
+                'village' => 'Kecomberan',
+                'district' => 'Talun',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45171',
+            ],
+            [
+                'key' => 'tengah tani',
+                'lat' => -6.7104,
+                'lng' => 108.5236,
+                'label' => 'Kec. Tengah Tani, Kab. Cirebon, Jawa Barat 45174',
+                'street' => 'Jl. Ir. H. Juanda',
+                'village' => 'Battembat',
+                'district' => 'Tengah Tani',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45174',
+            ],
+            [
+                'key' => 'arjawinangun',
+                'lat' => -6.6476,
+                'lng' => 108.4139,
+                'label' => 'Kec. Arjawinangun, Kab. Cirebon, Jawa Barat 45162',
+                'street' => 'Jl. By Pass Arjawinangun',
+                'village' => 'Arjawinangun',
+                'district' => 'Arjawinangun',
+                'city' => 'Kab. Cirebon',
+                'province' => 'Jawa Barat',
+                'postcode' => '45162',
+            ],
+        ];
+    }
+
+    private function formatNominatimItem(array $hit): array
+    {
+        $addr = is_array($hit['address'] ?? null) ? $hit['address'] : [];
+        $road = (string) ($addr['road'] ?? $addr['residential'] ?? $addr['pedestrian'] ?? '');
+        $house = (string) ($addr['house_number'] ?? '');
+        $street = trim($road . ($house !== '' ? ' No. ' . $house : ''));
+
+        return [
+            'lat' => (float) ($hit['lat'] ?? 0),
+            'lng' => (float) ($hit['lon'] ?? $hit['lng'] ?? 0),
+            'label' => (string) ($hit['display_name'] ?? $street),
+            'street' => $street,
+            'village' => (string) ($addr['village'] ?? $addr['suburb'] ?? $addr['hamlet'] ?? ''),
+            'district' => (string) ($addr['city_district'] ?? $addr['subdistrict'] ?? $addr['district'] ?? $addr['county'] ?? ''),
+            'city' => (string) ($addr['city'] ?? $addr['regency'] ?? $addr['town'] ?? $addr['municipality'] ?? ''),
+            'province' => (string) ($addr['state'] ?? 'Jawa Barat'),
+            'postcode' => (string) ($addr['postcode'] ?? ''),
+        ];
+    }
+
     public function geocode(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q', ''));
@@ -126,32 +299,29 @@ class PublicController extends Controller
             return response()->json(['message' => 'Masukkan minimal 3 karakter alamat/kelurahan.'], 422);
         }
 
-        // Known local Cirebon fallback landmarks so map search still succeeds offline
-        $localSpots = [
-            'plumbon' => ['lat' => -6.7058, 'lng' => 108.4744, 'label' => 'Plumbon, Kabupaten Cirebon'],
-            'karangmulya' => ['lat' => -6.7165, 'lng' => 108.4852, 'label' => 'Karangmulya, Plumbon'],
-            'kedungdawa' => ['lat' => -6.7192, 'lng' => 108.5110, 'label' => 'Kedungdawa, Cirebon'],
-            'weru' => ['lat' => -6.7095, 'lng' => 108.4981, 'label' => 'Weru Lor, Cirebon'],
-            'kesambi' => ['lat' => -6.7320, 'lng' => 108.5523, 'label' => 'Kesambi, Kota Cirebon'],
-            'palimanan' => ['lat' => -6.7105, 'lng' => 108.4368, 'label' => 'Palimanan, Cirebon'],
-        ];
-
         try {
             $resp = Http::timeout(4)
                 ->withHeaders(['User-Agent' => 'LaundryKu-App/1.0'])
                 ->get('https://nominatim.openstreetmap.org/search', [
                     'q' => $q . ', Cirebon, Indonesia',
                     'format' => 'json',
-                    'limit' => 1,
+                    'addressdetails' => 1,
+                    'limit' => 5,
                 ]);
 
-            if ($resp->ok() && ! empty($resp->json()[0])) {
-                $hit = $resp->json()[0];
+            if ($resp->ok() && is_array($resp->json()) && ! empty($resp->json()[0])) {
+                $results = collect($resp->json())
+                    ->take(5)
+                    ->map(fn ($hit) => $this->formatNominatimItem((array) $hit))
+                    ->values()
+                    ->all();
+                $first = $results[0];
 
                 return response()->json([
-                    'lat' => (float) $hit['lat'],
-                    'lng' => (float) $hit['lon'],
-                    'label' => $hit['display_name'] ?? $q,
+                    'lat' => $first['lat'],
+                    'lng' => $first['lng'],
+                    'label' => $first['label'],
+                    'results' => $results,
                 ]);
             }
         } catch (\Throwable) {
@@ -159,13 +329,78 @@ class PublicController extends Controller
         }
 
         $lower = strtolower($q);
-        foreach ($localSpots as $key => $spot) {
-            if (str_contains($lower, $key)) {
-                return response()->json($spot);
-            }
+        $localMatches = collect($this->localCirebonSpots())
+            ->filter(fn ($spot) => str_contains($lower, $spot['key'])
+                || str_contains(strtolower($spot['label']), $lower)
+                || str_contains(strtolower($spot['district']), $lower)
+                || str_contains(strtolower($spot['village']), $lower))
+            ->map(function ($spot) {
+                unset($spot['key']);
+                return $spot;
+            })
+            ->values()
+            ->all();
+
+        if (! empty($localMatches)) {
+            $first = $localMatches[0];
+
+            return response()->json([
+                'lat' => $first['lat'],
+                'lng' => $first['lng'],
+                'label' => $first['label'],
+                'results' => $localMatches,
+            ]);
         }
 
-        return response()->json(['message' => 'Alamat tidak ditemukan secara otomatis. Silakan klik titik lokasi langsung di peta.'], 404);
+        return response()->json(['message' => 'Alamat tidak ditemukan secara otomatis. Geser pin peta ke titik lokasi Anda.'], 404);
+    }
+
+    public function reverseGeocode(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        $lat = (float) $validated['lat'];
+        $lng = (float) $validated['lng'];
+
+        try {
+            $resp = Http::timeout(4)
+                ->withHeaders(['User-Agent' => 'LaundryKu-App/1.0'])
+                ->get('https://nominatim.openstreetmap.org/reverse', [
+                    'lat' => $lat,
+                    'lon' => $lng,
+                    'format' => 'json',
+                    'addressdetails' => 1,
+                ]);
+
+            if ($resp->ok() && ! empty($resp->json()['display_name'])) {
+                $item = $this->formatNominatimItem((array) $resp->json());
+                $item['lat'] = $lat;
+                $item['lng'] = $lng;
+
+                return response()->json($item);
+            }
+        } catch (\Throwable) {
+            // Fall through to nearest Cirebon landmark
+        }
+
+        $spots = $this->localCirebonSpots();
+        $nearest = $spots[0];
+        $minDist = INF;
+        foreach ($spots as $spot) {
+            $dist = $this->pricing->calculateDistanceKm($lat, $lng, $spot['lat'], $spot['lng']);
+            if ($dist < $minDist) {
+                $minDist = $dist;
+                $nearest = $spot;
+            }
+        }
+        unset($nearest['key']);
+        $nearest['lat'] = $lat;
+        $nearest['lng'] = $lng;
+
+        return response()->json($nearest);
     }
 
     public function checkShipping(Request $request): JsonResponse

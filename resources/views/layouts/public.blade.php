@@ -19,7 +19,7 @@
 <body data-socket-url="{{ config('services.realtime.socket_url') }}" @yield('body-attrs')>
     <div class="neu-scroll-progress" aria-hidden="true"></div>
 
-    <header class="neu-navbar">
+    <header class="neu-navbar neu-public-navbar">
         <div class="neu-container neu-navbar-inner">
             <a href="{{ route('home') }}" class="neu-brand">
                 <span class="neu-brand-mark">@include('partials.icon', ['name' => 'droplet', 'size' => 22])</span>
@@ -93,8 +93,6 @@
             </div>
         </div>
     </footer>
-
-    @include('partials.mobile-bottom-nav')
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
