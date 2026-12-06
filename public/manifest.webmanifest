@@ -1,0 +1,19 @@
+{
+  "name": "LaundryKu — Jasa Laundry Online",
+  "short_name": "LaundryKu",
+  "description": "Laundry antar-jemput harian higienis, timbangan transparan, dan pelacakan real-time.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EFEAE3",
+  "theme_color": "#B85D3B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/images/icon-pwa.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

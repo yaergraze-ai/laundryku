@@ -1,0 +1,9 @@
+[package]
+name = "laundryku-rust-engine"
+version = "1.0.0"
+edition = "2021"
+description = "Zero-dependency Rust HTTP/1.1 microservice for LaundryKu geo-distance, 0.5kg rounding, pricing, and HMAC/SHA-512 verification"
+
+[profile.release]
+opt-level = 3
+lto = true

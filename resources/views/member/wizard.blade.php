@@ -1,0 +1,314 @@
+@extends('layouts.member')
+@section('title', 'Buat Pesanan Laundry — LaundryKu')
+
+@section('content')
+<div class="mb-3">
+    <h1 style="font-size:clamp(1.65rem, 3vw, 2rem);">Buat pesanan laundry</h1>
+    <p class="text-secondary" style="margin:4px 0 0;">Atur layanan, jadwal jemput, dan metode pembayaran.</p>
+</div>
+
+<form id="member-order-wizard" method="POST" action="{{ route('member.wizard.store') }}" data-preview-url="{{ route('member.wizard.preview') }}" data-slots-url="{{ route('member.wizard.slots') }}">
+    @csrf
+
+    <div class="neu-stepper" role="tablist">
+        <button type="button" class="neu-step-pill is-active">1. Layanan</button>
+        <button type="button" class="neu-step-pill">2. Penjemputan</button>
+        <button type="button" class="neu-step-pill">3. Pengembalian</button>
+        <button type="button" class="neu-step-pill">4. Ringkasan</button>
+    </div>
+
+    <div class="neu-split-8-4">
+        <div>
+            {{-- Step 1: Layanan --}}
+            <div id="wizard-step-1" class="neu-card">
+                <h2 style="font-size:1.45rem;margin-bottom:14px;">1. Pilih outlet, layanan &amp; perkiraan berat</h2>
+
+                <div class="neu-field">
+                    <label class="neu-label" for="wiz-outlet">Outlet pengerjaan</label>
+                    <select id="wiz-outlet" name="outlet_id" class="neu-select">
+                        @foreach($outlets as $o)
+                            <option value="{{ $o->id }}" data-lat="{{ $o->latitude }}" data-lng="{{ $o->longitude }}" data-radius="{{ $o->max_radius_km }}" {{ $selectedOutlet?->id === $o->id ? 'selected' : '' }}>
+                                {{ $o->name }} (Radius {{ $o->max_radius_km }} km)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="neu-field">
+                    <span class="neu-label">Jenis layanan</span>
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                        @foreach($services as $svc)
+                            <label class="neu-radio-card">
+                                <div class="flex-gap" style="align-items:flex-start;">
+                                    <input type="radio" name="service_id" value="{{ $svc->id }}" {{ (old('service_id', $preselectedServiceId) == $svc->id) ? 'checked' : '' }} style="margin-top:4px;">
+                                    <div>
+                                        <strong>{{ $svc->name }}</strong>
+                                        <div class="text-secondary" style="font-size:0.84rem;">{{ $svc->description }} · Estimasi {{ $svc->estimated_hours }} jam</div>
+                                    </div>
+                                </div>
+                                <strong class="font-mono text-terracotta" style="white-space:nowrap;">Rp{{ number_format($svc->price, 0, ',', '.') }}/{{ $svc->unit }}</strong>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="neu-field">
+                    <label class="neu-label" for="wiz-qty">Perkiraan berat / jumlah</label>
+                    <input id="wiz-qty" type="number" name="estimated_qty" class="neu-input font-mono" value="{{ old('estimated_qty', 4) }}" min="0.5" step="0.5">
+                    <span class="neu-hint">Patokan: 1 kantong besar pakaian sekitar 4 kg. Harga final mengikuti timbangan digital di outlet.</span>
+                </div>
+
+                <div class="neu-field">
+                    <span class="neu-label">Tambahan opsional</span>
+                    <div class="flex-gap">
+                        @foreach($addons as $ad)
+                            <label class="neu-chip-check">
+                                <input type="checkbox" name="addon_ids[]" value="{{ $ad->id }}" {{ in_array($ad->id, old('addon_ids', [])) ? 'checked' : '' }}>
+                                {{ $ad->name }} (+Rp{{ number_format($ad->price, 0, ',', '.') }})
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="flex-between mt-3">
+                    <span></span>
+                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Penjemputan</button>
+                </div>
+            </div>
+
+            {{-- Step 2: Penjemputan --}}
+            <div id="wizard-step-2" class="neu-card is-hidden">
+                <h2 style="font-size:1.45rem;margin-bottom:14px;">2. Metode &amp; jadwal penjemputan</h2>
+
+                <div class="neu-grid-2 mb-3">
+                    <label class="neu-radio-card">
+                        <div class="flex-gap">
+                            <input type="radio" name="pickup_method" value="pickup_courier" {{ old('pickup_method', 'pickup_courier') === 'pickup_courier' ? 'checked' : '' }}>
+                            <div>
+                                <strong>Dijemput kurir</strong>
+                                <div class="text-muted" style="font-size:0.8rem;">Tersedia s.d. radius {{ $selectedOutlet?->max_radius_km ?? 8 }} km</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="neu-radio-card">
+                        <div class="flex-gap">
+                            <input type="radio" name="pickup_method" value="self_dropoff" {{ old('pickup_method') === 'self_dropoff' ? 'checked' : '' }}>
+                            <div>
+                                <strong>Antar sendiri ke outlet</strong>
+                                <div class="text-muted" style="font-size:0.8rem;">Gratis biaya jemput</div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <div id="wizard-pickup-details">
+                    <div id="wizard-pickup-slot-section" class="neu-grid-2">
+                        <div class="neu-field">
+                            <label class="neu-label" for="wizard-pickup-date">Tanggal jemput</label>
+                            <input id="wizard-pickup-date" type="date" class="neu-input" value="{{ now()->toDateString() }}" min="{{ now()->toDateString() }}" max="{{ now()->addDays(6)->toDateString() }}">
+                        </div>
+                        <div class="neu-field">
+                            <label class="neu-label" for="wizard-pickup-slot">Slot waktu jemput</label>
+                            <select id="wizard-pickup-slot" name="pickup_slot_id" class="neu-select">
+                                @foreach($pickupSlots as $s)
+                                    <option value="{{ $s->id }}" {{ !$s->isAvailable() ? 'disabled' : '' }}>
+                                        {{ $s->time_range }} (Sisa {{ $s->remainingQuota() }}/{{ $s->quota }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="wizard-address-map-section">
+                        @php $primaryAddr = $member->addresses->firstWhere('is_primary', true) ?? $member->addresses->first(); @endphp
+                        @if($member->addresses->isNotEmpty())
+                            <div class="neu-field">
+                                <label class="neu-label" for="wizard-saved-address">Pilih dari buku alamat tersimpan</label>
+                                <select id="wizard-saved-address" class="neu-select">
+                                    @foreach($member->addresses as $addr)
+                                        <option value="{{ $addr->id }}" data-address="{{ $addr->full_address }}" data-note="{{ $addr->courier_note }}" data-lat="{{ $addr->latitude }}" data-lng="{{ $addr->longitude }}" {{ $primaryAddr?->id === $addr->id ? 'selected' : '' }}>
+                                            {{ $addr->label }} — {{ $addr->full_address }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+
+                        <div class="neu-field">
+                            <label class="neu-label" for="wizard-pickup-address">Alamat penjemputan / pengantaran kurir</label>
+                            <textarea id="wizard-pickup-address" name="pickup_address" class="neu-textarea">{{ old('pickup_address', $primaryAddr?->full_address ?? '') }}</textarea>
+                        </div>
+
+                        <div class="neu-field">
+                            <label class="neu-label" for="wizard-pickup-note">Catatan patokan untuk kurir</label>
+                            <input id="wizard-pickup-note" type="text" name="pickup_note" class="neu-input" value="{{ old('pickup_note', $primaryAddr?->courier_note ?? '') }}" placeholder="Contoh: Pagar hijau depan warung">
+                        </div>
+
+                        <input type="hidden" id="wizard-pickup-lat" name="pickup_lat" value="{{ old('pickup_lat', $primaryAddr?->latitude ?? ($selectedOutlet?->latitude ?? -6.7058)) }}">
+                        <input type="hidden" id="wizard-pickup-lng" name="pickup_lng" value="{{ old('pickup_lng', $primaryAddr?->longitude ?? ($selectedOutlet?->longitude ?? 108.4744)) }}">
+
+                        <div class="neu-field">
+                            <span class="neu-label">Pin lokasi jemput / antar pada peta</span>
+                            <div
+                                class="neu-map-frame"
+                                style="height:260px;"
+                                data-map-picker
+                                data-outlet-id="{{ $selectedOutlet?->id ?? 1 }}"
+                                data-outlet-lat="{{ $selectedOutlet?->latitude ?? -6.7058 }}"
+                                data-outlet-lng="{{ $selectedOutlet?->longitude ?? 108.4744 }}"
+                                data-radius-km="{{ $selectedOutlet?->max_radius_km ?? 8 }}"
+                                data-init-lat="{{ $primaryAddr?->latitude ?? ($selectedOutlet?->latitude ?? -6.7058) }}"
+                                data-init-lng="{{ $primaryAddr?->longitude ?? ($selectedOutlet?->longitude ?? 108.4744) }}"
+                                data-lat-input="wizard-pickup-lat"
+                                data-lng-input="wizard-pickup-lng"
+                                data-outlet-select="wiz-outlet"
+                                data-status-box="wizard-shipping-status"
+                                data-shipping-endpoint="{{ route('api.shipping') }}"
+                            ></div>
+                            <div id="wizard-shipping-status" class="neu-alert neu-alert-info mt-2" style="margin-bottom:0;">
+                                Klik peta untuk memindahkan pin lokasi jemput / antar.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="wizard-self-dropoff-msg" class="neu-alert neu-alert-info is-hidden">
+                        Anda memilih antar &amp; ambil sendiri di outlet. Tidak diperlukan alamat penjemputan kurir.
+                    </div>
+                </div>
+
+                <div class="flex-between mt-3">
+                    <button type="button" class="neu-btn neu-btn-ghost" data-wizard-prev>Kembali</button>
+                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Pengembalian</button>
+                </div>
+            </div>
+
+            {{-- Step 3: Pengembalian --}}
+            <div id="wizard-step-3" class="neu-card is-hidden">
+                <h2 style="font-size:1.45rem;margin-bottom:14px;">3. Metode pengembalian cucian</h2>
+
+                <div class="neu-grid-2 mb-3">
+                    <label class="neu-radio-card">
+                        <div class="flex-gap">
+                            <input type="radio" name="return_method" value="delivery_courier" {{ old('return_method', 'delivery_courier') === 'delivery_courier' ? 'checked' : '' }}>
+                            <div>
+                                <strong>Diantar kurir ke alamat</strong>
+                                <div class="text-muted" style="font-size:0.8rem;">Dikirim sesuai jadwal setelah selesai disetrika</div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="neu-radio-card">
+                        <div class="flex-gap">
+                            <input type="radio" name="return_method" value="self_pickup" {{ old('return_method') === 'self_pickup' ? 'checked' : '' }}>
+                            <div>
+                                <strong>Ambil sendiri di outlet</strong>
+                                <div class="text-muted" style="font-size:0.8rem;">Ambil kapan saja selama jam operasional</div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <div id="wizard-delivery-details" class="neu-grid-2 mb-3">
+                    <div class="neu-field">
+                        <label class="neu-label" for="wizard-delivery-date">Perkiraan tanggal antar</label>
+                        <input id="wizard-delivery-date" type="date" class="neu-input" value="{{ now()->addDays(2)->toDateString() }}" min="{{ now()->toDateString() }}" max="{{ now()->addDays(6)->toDateString() }}">
+                    </div>
+                    <div class="neu-field">
+                        <label class="neu-label" for="wizard-delivery-slot">Slot waktu pengantaran</label>
+                        <select id="wizard-delivery-slot" name="delivery_slot_id" class="neu-select">
+                            @foreach($deliverySlots as $s)
+                                <option value="{{ $s->id }}" {{ !$s->isAvailable() ? 'disabled' : '' }}>
+                                    {{ $s->time_range }} (Sisa {{ $s->remainingQuota() }}/{{ $s->quota }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="neu-field">
+                    <label class="neu-label" for="wiz-notes">Catatan khusus cucian (opsional)</label>
+                    <textarea id="wiz-notes" name="notes" class="neu-textarea" placeholder="Contoh: Jangan pakai pemutih pada kemeja batik">{{ old('notes', $member->default_laundry_note) }}</textarea>
+                </div>
+
+                <div class="flex-between mt-3">
+                    <button type="button" class="neu-btn neu-btn-ghost" data-wizard-prev>Kembali</button>
+                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Ringkasan</button>
+                </div>
+            </div>
+
+            {{-- Step 4: Voucher, Poin & Pembayaran --}}
+            <div id="wizard-step-4" class="neu-card is-hidden">
+                <h2 style="font-size:1.45rem;margin-bottom:14px;">4. Voucher, poin &amp; metode pembayaran</h2>
+
+                <div class="neu-field">
+                    <label class="neu-label" for="wiz-voucher">Kode voucher (opsional)</label>
+                    <div class="neu-inline-group">
+                        <input id="wiz-voucher" type="text" name="voucher_code" class="neu-input font-mono" value="{{ old('voucher_code', request('voucher')) }}" placeholder="Contoh: HEMAT10">
+                        <button id="wizard-apply-voucher" type="button" class="neu-btn neu-btn-slate">Terapkan</button>
+                    </div>
+                    <div id="wizard-voucher-msg" class="neu-hint"></div>
+                </div>
+
+                <div class="neu-field">
+                    <label class="neu-label" for="wiz-points">Tukar saldo poin (tersedia: <span class="font-mono">{{ $member->points }}</span> poin)</label>
+                    <input id="wiz-points" type="number" name="points_to_redeem" class="neu-input font-mono" value="{{ old('points_to_redeem', 0) }}" min="0" max="{{ $member->points }}" step="10">
+                    <span class="neu-hint">1 poin = Rp100, ditukar kelipatan 10 poin (maksimal 50% total tagihan).</span>
+                </div>
+
+                <div id="wizard-dp-notice" class="neu-alert neu-alert-warning is-hidden">
+                    Pesanan pertama dengan nominal besar memerlukan pembayaran di muka / DP sebelum diproses.
+                </div>
+
+                <div class="neu-field">
+                    <span class="neu-label">Pilih metode pembayaran</span>
+                    <div class="neu-grid-2">
+                        @foreach(['qris' => 'QRIS Instant', 'va_bca' => 'Virtual Account BCA', 'bank_transfer' => 'Transfer Bank (Upload Bukti)', 'ewallet' => 'GoPay / OVO / DANA', 'cod' => 'COD saat kurir antar', 'cash' => 'Tunai saat ambil di outlet'] as $val => $label)
+                            <label class="neu-radio-card">
+                                <span class="flex-gap">
+                                    <input type="radio" name="payment_method" value="{{ $val }}" {{ old('payment_method', 'qris') === $val ? 'checked' : '' }}>
+                                    <strong>{{ $label }}</strong>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="flex-between mt-3">
+                    <button type="button" class="neu-btn neu-btn-ghost" data-wizard-prev>Kembali</button>
+                    <button type="submit" class="neu-btn neu-btn-sage">Konfirmasi &amp; Buat Pesanan</button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Live Sticky Price Breakdown --}}
+        <aside class="neu-card neu-sticky-aside">
+            <h2 style="font-size:1.38rem;margin-bottom:14px;">Ringkasan harga</h2>
+
+            <div style="display:flex;flex-direction:column;gap:9px;font-size:0.9rem;">
+                <div class="flex-between"><span id="sum-service-label" class="text-secondary">Layanan</span><strong id="sum-service-sub" class="font-mono">-</strong></div>
+                <div class="flex-between"><span class="text-secondary">Tambahan</span><strong id="sum-addons" class="font-mono">Rp0</strong></div>
+                <div class="flex-between"><span class="text-secondary">Ongkir jemput/antar</span><strong id="sum-shipping" class="font-mono">Rp0</strong></div>
+                <div class="flex-between text-sage"><span>Diskon member {{ $member->memberLevel?->name }}</span><strong id="sum-member-disc" class="font-mono">-Rp0</strong></div>
+                <div class="flex-between text-sage"><span>Promo otomatis</span><strong id="sum-auto-promo" class="font-mono">-Rp0</strong></div>
+                <div class="flex-between text-sage"><span>Diskon voucher</span><strong id="sum-voucher" class="font-mono">-Rp0</strong></div>
+                <div class="flex-between text-sage"><span>Tukar poin</span><strong id="sum-points" class="font-mono">-Rp0</strong></div>
+            </div>
+
+            <div class="neu-ticket-divider"></div>
+
+            <div class="flex-between">
+                <strong>Perkiraan total</strong>
+                <strong id="sum-total" class="font-mono text-terracotta" style="font-size:1.45rem;">-</strong>
+            </div>
+
+            <p class="neu-hint mt-2">
+                Harga final mengikuti hasil timbangan di outlet. Anda akan mendapat notifikasi jika ada selisih lebih dari 20%.
+            </p>
+        </aside>
+    </div>
+</form>
+@endsection
+
+@push('scripts')
+<script src="{{ asset('js/map-picker.js') }}"></script>
+<script src="{{ asset('js/order-wizard.js') }}"></script>
+@endpush

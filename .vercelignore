@@ -1,0 +1,10 @@
+/vendor
+/node_modules
+.env
+.env.backup
+.env.production
+/tests
+/rust-engine
+/realtime
+.phpunit.result.cache
+start-laragon-dev.ps1
