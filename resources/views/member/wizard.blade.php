@@ -4,24 +4,24 @@
 @section('content')
 <div class="mb-3">
     <h1 style="font-size:clamp(1.65rem, 3vw, 2rem);">Buat pesanan laundry</h1>
-    <p class="text-secondary" style="margin:4px 0 0;">Atur layanan, jadwal jemput, dan metode pembayaran.</p>
+    <p class="text-secondary" style="margin:4px 0 0;">Atur layanan, jadwal jemput-antar, dan metode pembayaran.</p>
 </div>
 
 <form id="member-order-wizard" method="POST" action="{{ route('member.wizard.store') }}" data-preview-url="{{ route('member.wizard.preview') }}" data-slots-url="{{ route('member.wizard.slots') }}">
     @csrf
 
     <div class="neu-stepper" role="tablist">
-        <button type="button" class="neu-step-pill is-active">1. Layanan</button>
-        <button type="button" class="neu-step-pill">2. Penjemputan</button>
-        <button type="button" class="neu-step-pill">3. Pengembalian</button>
-        <button type="button" class="neu-step-pill">4. Ringkasan</button>
+        <button type="button" class="neu-step-pill is-active">1. Pilih Layanan</button>
+        <button type="button" class="neu-step-pill">2. Alamat &amp; Jemput</button>
+        <button type="button" class="neu-step-pill">3. Pengantaran</button>
+        <button type="button" class="neu-step-pill">4. Pembayaran</button>
     </div>
 
     <div class="neu-split-8-4">
         <div>
-            {{-- Step 1: Layanan --}}
+            {{-- Step 1: Pilih Layanan --}}
             <div id="wizard-step-1" class="neu-card">
-                <h2 style="font-size:1.45rem;margin-bottom:14px;">1. Pilih outlet, layanan &amp; perkiraan berat</h2>
+                <h2 style="font-size:1.45rem;margin-bottom:14px;">1. Pilih outlet &amp; layanan</h2>
 
                 <div class="neu-field">
                     <label class="neu-label" for="wiz-outlet">Outlet pengerjaan</label>
@@ -74,13 +74,13 @@
                     <span>
                         <span id="wizard-step1-hint" class="neu-hint" style="display:block;">Pilih salah satu layanan untuk mengaktifkan langkah berikutnya.</span>
                     </span>
-                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next disabled aria-disabled="true">Lanjut ke Penjemputan</button>
+                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next disabled aria-disabled="true">Lanjut ke Alamat &amp; Jemput</button>
                 </div>
             </div>
 
-            {{-- Step 2: Penjemputan --}}
+            {{-- Step 2: Alamat & Jemput --}}
             <div id="wizard-step-2" class="neu-card is-hidden">
-                <h2 style="font-size:1.45rem;margin-bottom:14px;">2. Metode &amp; jadwal penjemputan</h2>
+                <h2 style="font-size:1.45rem;margin-bottom:14px;">2. Alamat &amp; jadwal penjemputan</h2>
 
                 <div class="neu-grid-2 mb-3">
                     <label class="neu-radio-card">
@@ -239,13 +239,13 @@
                 <div id="wizard-step2-hint" class="neu-hint mt-2"></div>
                 <div class="flex-between mt-3">
                     <button type="button" class="neu-btn neu-btn-ghost" data-wizard-prev>Kembali</button>
-                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Pengembalian</button>
+                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Pengantaran</button>
                 </div>
             </div>
 
-            {{-- Step 3: Pengembalian --}}
+            {{-- Step 3: Pengantaran --}}
             <div id="wizard-step-3" class="neu-card is-hidden">
-                <h2 style="font-size:1.45rem;margin-bottom:14px;">3. Metode pengembalian cucian</h2>
+                <h2 style="font-size:1.45rem;margin-bottom:14px;">3. Jadwal pengantaran &amp; catatan</h2>
 
                 <div class="neu-grid-2 mb-3">
                     <label class="neu-radio-card">
@@ -292,13 +292,13 @@
 
                 <div class="flex-between mt-3">
                     <button type="button" class="neu-btn neu-btn-ghost" data-wizard-prev>Kembali</button>
-                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Ringkasan</button>
+                    <button type="button" class="neu-btn neu-btn-primary" data-wizard-next>Lanjut ke Pembayaran</button>
                 </div>
             </div>
 
-            {{-- Step 4: Voucher, Poin & Pembayaran --}}
+            {{-- Step 4: Promo, Poin & Pembayaran --}}
             <div id="wizard-step-4" class="neu-card is-hidden">
-                <h2 style="font-size:1.45rem;margin-bottom:14px;">4. Voucher, poin &amp; metode pembayaran</h2>
+                <h2 style="font-size:1.45rem;margin-bottom:14px;">4. Promo, poin &amp; pembayaran</h2>
 
                 <div class="neu-field">
                     <label class="neu-label" for="wiz-voucher">Kode voucher (opsional)</label>

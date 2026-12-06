@@ -876,6 +876,7 @@ class OrderWorkflowService
             $memberUsed = VoucherUsage::where('voucher_id', $voucher->id)
                 ->where('user_id', $member->id)
                 ->lockForUpdate()
+                ->get(['id'])
                 ->count();
             if ($memberUsed >= $voucher->per_member_limit) {
                 throw new RuntimeException('Batas penggunaan voucher per member sudah tercapai.');

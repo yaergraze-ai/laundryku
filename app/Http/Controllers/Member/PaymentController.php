@@ -80,8 +80,16 @@ class PaymentController extends Controller
 
         try {
             $payment = $this->midtrans->charge($order, $validated['channel']);
-        } catch (\Throwable $e) {
+        } catch (\PDOException $e) {
+            report($e);
+
+            return back()->withErrors(['midtrans' => 'Terjadi gangguan saat membuat tagihan Midtrans. Silakan coba lagi.']);
+        } catch (\RuntimeException $e) {
             return back()->withErrors(['midtrans' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['midtrans' => 'Terjadi gangguan saat membuat tagihan Midtrans. Silakan coba lagi.']);
         }
 
         return redirect()->route('member.orders.pay', $order)
@@ -101,8 +109,16 @@ class PaymentController extends Controller
 
         try {
             $result = $this->midtrans->checkStatus($payment);
-        } catch (\Throwable $e) {
+        } catch (\PDOException $e) {
+            report($e);
+
+            return back()->withErrors(['midtrans' => 'Terjadi gangguan saat memeriksa status pembayaran Midtrans. Silakan coba lagi.']);
+        } catch (\RuntimeException $e) {
             return back()->withErrors(['midtrans' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['midtrans' => 'Terjadi gangguan saat memeriksa status pembayaran Midtrans. Silakan coba lagi.']);
         }
 
         return redirect()->route('member.orders.pay', $order)

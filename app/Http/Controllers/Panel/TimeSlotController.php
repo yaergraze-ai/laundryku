@@ -68,7 +68,10 @@ class TimeSlotController extends Controller
             'is_open' => ['required', 'boolean'],
         ]);
 
-        $slot->update($validated);
+        $slot->update([
+            'quota' => (int) $validated['quota'],
+            'is_open' => $request->boolean('is_open'),
+        ]);
 
         return back()->with('success', "Slot {$slot->time_range} diperbarui.");
     }

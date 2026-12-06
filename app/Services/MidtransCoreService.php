@@ -52,7 +52,7 @@ class MidtransCoreService
             throw new RuntimeException('Kanal pembayaran Midtrans tidak dikenali.');
         }
 
-        $grossAmount = $order->remainingAmount() ?: $order->total_amount;
+        $grossAmount = (int) ($order->remainingAmount() ?: $order->total_amount);
         if ($grossAmount < 100) {
             throw new RuntimeException('Nominal tagihan minimal Rp100 untuk pembayaran Midtrans.');
         }
@@ -65,9 +65,9 @@ class MidtransCoreService
                 'gross_amount' => $grossAmount,
             ],
             'customer_details' => [
-                'first_name' => $order->customer_name,
-                'email' => $order->customer_email ?: 'pelanggan@laundryku.test',
-                'phone' => $order->customer_phone,
+                'first_name' => mb_substr(trim((string) $order->customer_name) ?: 'Pelanggan', 0, 50),
+                'email' => filter_var($order->customer_email, FILTER_VALIDATE_EMAIL) ? $order->customer_email : 'pelanggan@laundryku.test',
+                'phone' => preg_replace('/[^0-9+]/', '', (string) $order->customer_phone) ?: '081200000000',
             ],
             'item_details' => [
                 [
@@ -123,7 +123,7 @@ class MidtransCoreService
                 break;
         }
 
-        $serverKey = (string) config('services.midtrans.server_key');
+        $serverKey = trim((string) config('services.midtrans.server_key'));
         $response = Http::timeout(15)
             ->withBasicAuth($serverKey, '')
             ->withHeaders(['Accept' => 'application/json', 'Content-Type' => 'application/json'])
@@ -195,7 +195,7 @@ class MidtransCoreService
             throw new RuntimeException('Tagihan Midtrans Core API tidak valid atau Server Key belum dikonfigurasi.');
         }
 
-        $serverKey = (string) config('services.midtrans.server_key');
+        $serverKey = trim((string) config('services.midtrans.server_key'));
         $resp = Http::timeout(10)
             ->withBasicAuth($serverKey, '')
             ->get($this->baseUrl() . '/v2/' . urlencode($payment->midtrans_order_id) . '/status');
@@ -212,23 +212,32 @@ class MidtransCoreService
 
     public function verifyWebhookSignature(array $payload): bool
     {
-        $serverKey = (string) config('services.midtrans.server_key');
-        if ($serverKey === '') {
+        $candidateKeys = array_values(array_unique(array_filter([
+            trim((string) config('services.midtrans.server_key')),
+            trim((string) config('services.midtrans.signature_key')),
+        ], static fn (string $k): bool => $k !== '')));
+
+        if ($candidateKeys === []) {
             return false;
         }
 
         $orderId = (string) ($payload['order_id'] ?? '');
         $statusCode = (string) ($payload['status_code'] ?? '');
         $grossAmount = (string) ($payload['gross_amount'] ?? '');
-        $signatureKey = (string) ($payload['signature_key'] ?? '');
+        $signatureKey = strtolower(trim((string) ($payload['signature_key'] ?? '')));
 
         if ($orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '') {
             return false;
         }
 
-        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+        foreach ($candidateKeys as $key) {
+            $expected = hash('sha512', $orderId . $statusCode . $grossAmount . $key);
+            if (hash_equals($expected, $signatureKey)) {
+                return true;
+            }
+        }
 
-        return hash_equals($expected, $signatureKey);
+        return false;
     }
 
     public function handleNotification(array $payload): Payment

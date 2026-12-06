@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Database\PgBouncerPostgresConnection;
+use Illuminate\Database\Connection;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -13,7 +15,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        Connection::resolverFor('pgsql', function ($connection, $database, $prefix, $config) {
+            return new PgBouncerPostgresConnection($connection, $database, $prefix, $config);
+        });
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogService;
 use App\Services\MidtransCoreService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -35,10 +36,21 @@ class MidtransWebhookController extends Controller
             return response()->json(['message' => 'Signature tidak valid.'], 403);
         }
 
+        if (str_starts_with((string) ($payload['order_id'] ?? ''), 'payment_notif_test_')) {
+            return response()->json([
+                'ok' => true,
+                'test_notification' => true,
+            ]);
+        }
+
         try {
             $payment = $this->midtrans->handleNotification($payload);
+        } catch (ModelNotFoundException) {
+            return response()->json(['message' => 'Transaksi pembayaran tidak ditemukan.'], 404);
         } catch (\Throwable $e) {
-            return response()->json(['message' => $e->getMessage()], 404);
+            report($e);
+
+            return response()->json(['message' => 'Gagal memproses notifikasi pembayaran.'], 500);
         }
 
         return response()->json([

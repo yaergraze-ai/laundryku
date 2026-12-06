@@ -185,8 +185,16 @@ class OrderWizardController extends Controller
 
         try {
             $order = $this->workflow->createOnlineOrder($request->user(), $validated);
-        } catch (\Throwable $e) {
+        } catch (\PDOException $e) {
+            report($e);
+
+            return back()->withInput()->withErrors(['wizard' => 'Terjadi gangguan saat membuat pesanan. Silakan coba lagi.']);
+        } catch (\RuntimeException $e) {
             return back()->withInput()->withErrors(['wizard' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->withErrors(['wizard' => 'Terjadi gangguan saat membuat pesanan. Silakan coba lagi.']);
         }
 
         if (in_array($order->payment_method, ['qris', 'va_bca', 'bank_transfer', 'ewallet'], true)) {

@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setDisabledState(submitBtn, !(s1.ok && s2.ok && hasPayment));
 
         if (step1Hint) {
-            step1Hint.textContent = s1.ok ? 'Layanan siap. Lanjutkan memilih jadwal penjemputan.' : s1.reason;
+            step1Hint.textContent = s1.ok ? 'Layanan siap. Lanjutkan ke alamat & jadwal jemput.' : s1.reason;
             step1Hint.className = s1.ok ? 'neu-hint text-sage' : 'neu-hint text-terracotta';
         }
         if (step2Hint) {

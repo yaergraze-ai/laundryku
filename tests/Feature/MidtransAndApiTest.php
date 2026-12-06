@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Database\PgBouncerPostgresConnection;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PDO;
 use Tests\TestCase;
 
 class MidtransAndApiTest extends TestCase
@@ -147,5 +149,64 @@ class MidtransAndApiTest extends TestCase
 
         $admin = User::where('email', 'admin@laundryku.test')->firstOrFail();
         $this->actingAs($admin)->get('/panel/dashboard')->assertOk()->assertSee('orders-tanstack-root');
+    }
+
+    public function test_pgbouncer_postgres_connection_formats_booleans_and_null_bindings_safely(): void
+    {
+        $conn = new PgBouncerPostgresConnection(static fn () => new PDO('sqlite::memory:'), 'forge');
+
+        $prepared = $conn->prepareBindings([true, false, 42, 'abc', null]);
+        $this->assertSame(['true', 'false', 42, 'abc', null], $prepared);
+
+        $recorded = [];
+        $stmt = new class($recorded) {
+            public function __construct(private array &$recorded)
+            {
+            }
+
+            public function bindValue(int|string $param, mixed $value, int $type = PDO::PARAM_STR): bool
+            {
+                $this->recorded[$param] = [$value, $type];
+
+                return true;
+            }
+        };
+
+        $conn->bindValues($stmt, $prepared);
+
+        $this->assertSame(['true', PDO::PARAM_STR], $recorded[1]);
+        $this->assertSame(['false', PDO::PARAM_STR], $recorded[2]);
+        $this->assertSame([42, PDO::PARAM_INT], $recorded[3]);
+        $this->assertSame(['abc', PDO::PARAM_STR], $recorded[4]);
+        $this->assertSame([null, PDO::PARAM_NULL], $recorded[5]);
+    }
+
+    public function test_midtrans_webhook_accepts_signed_dashboard_test_notification_and_wizard_steps_are_cohesive(): void
+    {
+        $serverKey = 'SB-Mid-server-TestKey-999';
+        config()->set('services.midtrans.server_key', $serverKey);
+
+        $orderId = 'payment_notif_test_123';
+        $sig = hash('sha512', $orderId . '200' . '10000.00' . $serverKey);
+
+        $this->postJson('/api/midtrans/notification', [
+            'order_id' => $orderId,
+            'status_code' => '200',
+            'gross_amount' => '10000.00',
+            'transaction_status' => 'settlement',
+            'signature_key' => $sig,
+        ])->assertOk()->assertExactJson([
+            'ok' => true,
+            'test_notification' => true,
+        ]);
+
+        $budi = User::where('email', 'budi@laundryku.test')->firstOrFail();
+        $this->actingAs($budi)->get('/member/pesan')
+            ->assertOk()
+            ->assertSee('1. Pilih Layanan')
+            ->assertSee('2. Alamat & Jemput')
+            ->assertSee('3. Pengantaran')
+            ->assertSee('4. Pembayaran')
+            ->assertDontSee('4. Ringkasan');
     }
 }
