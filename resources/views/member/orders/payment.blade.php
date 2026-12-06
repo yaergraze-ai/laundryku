@@ -6,38 +6,36 @@
 <div class="mb-3">
     <a href="{{ route('member.orders.show', $order) }}" class="neu-btn neu-btn-ghost neu-btn-sm">Kembali ke detail pesanan</a>
     <h1 class="mt-2" style="font-size:clamp(1.65rem, 3vw, 2rem);">Pembayaran &amp; Struk Digital</h1>
-    <p class="text-secondary" style="margin:4px 0 0;">Pilih pembayaran instan (QRIS, Virtual Account, GoPay) atau konfirmasi manual.</p>
+    <p class="text-secondary" style="margin:4px 0 0;">Pilih pembayaran instan (QRIS, Virtual Account, E-Wallet, Minimarket, PayLater) atau konfirmasi manual.</p>
 </div>
 
 <div class="neu-grid-2">
-    <div style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;flex-direction:column;gap:20px;min-width:0;">
         <div class="neu-card">
-            <div class="flex-between mb-2">
-                <h2 style="font-size:1.35rem;">Pembayaran instan</h2>
-                <span class="neu-badge {{ $midtransConfigured ? 'neu-badge-sage' : 'neu-badge-ochre' }}">
-                    {{ $midtransConfigured ? 'Tersedia' : 'Perlu Konfigurasi' }}
-                </span>
+            <div class="flex-between mb-2" style="gap:8px;flex-wrap:wrap;">
+                <h2 style="font-size:1.35rem;margin:0;">Pembayaran instan</h2>
+                <div class="flex-gap" style="gap:6px;">
+                    @if($midtransConfigured && $midtransIsSandbox)
+                        <span class="neu-badge neu-badge-slate">Sandbox Mode</span>
+                    @endif
+                    <span class="neu-badge {{ $midtransConfigured ? 'neu-badge-sage' : 'neu-badge-ochre' }}">
+                        {{ $midtransConfigured ? 'Tersedia' : 'Perlu Konfigurasi' }}
+                    </span>
+                </div>
             </div>
 
-            @if($activeMidtrans)
+            @if($activeMidtrans && $simulatorInfo)
                 <div class="neu-well mb-3">
-                    <div class="flex-between mb-2">
-                        <strong class="font-mono">{{ $activeMidtrans->midtrans_order_id }}</strong>
-                        <span class="neu-badge neu-badge-ochre">Menunggu Pembayaran</span>
+                    <div class="flex-between mb-2" style="gap:8px;flex-wrap:wrap;">
+                        <div>
+                            <div class="text-muted" style="font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">{{ $simulatorInfo['channel_label'] }}</div>
+                            <strong class="font-mono" style="word-break:break-all;">{{ $activeMidtrans->midtrans_order_id }}</strong>
+                        </div>
+                        <div class="flex-gap" style="gap:6px;">
+                            <button type="button" class="neu-btn neu-btn-ghost neu-btn-xs" data-copy="{{ $activeMidtrans->midtrans_order_id }}">Salin ID</button>
+                            <span class="neu-badge neu-badge-ochre">Menunggu Pembayaran</span>
+                        </div>
                     </div>
-
-                    @if($activeMidtrans->va_number)
-                        <div class="neu-promo-code-well mb-2">
-                            <span>{{ $activeMidtrans->va_bank }} VA: {{ $activeMidtrans->va_number }}</span>
-                            <button type="button" class="neu-btn neu-btn-ghost neu-btn-sm" data-copy="{{ $activeMidtrans->va_number }}">Salin VA</button>
-                        </div>
-                    @endif
-
-                    @if($activeMidtrans->biller_code && $activeMidtrans->bill_key)
-                        <div class="neu-well-sm mb-2 font-mono">
-                            Biller Code: <strong>{{ $activeMidtrans->biller_code }}</strong> · Bill Key: <strong>{{ $activeMidtrans->bill_key }}</strong>
-                        </div>
-                    @endif
 
                     @if($activeMidtrans->qris_url)
                         <div style="text-align:center;margin:12px 0;">
@@ -49,9 +47,30 @@
                         </div>
                     @endif
 
-                    @if($activeMidtrans->deeplink_url)
+                    @foreach($simulatorInfo['copy_fields'] as $field)
+                        <div class="neu-copy-row mb-2">
+                            <div style="min-width:0;flex:1 1 190px;">
+                                <span class="neu-copy-label">{{ $field['label'] }}</span>
+                                <div class="neu-copy-code font-mono">{{ $field['value'] }}</div>
+                            </div>
+                            <button type="button" class="neu-btn neu-btn-ghost neu-btn-xs" data-copy="{{ $field['value'] }}">{{ $field['button'] }}</button>
+                        </div>
+                    @endforeach
+
+                    @if($simulatorInfo['is_sandbox'])
+                        <div class="neu-sandbox-box mb-2">
+                            <div class="flex-between mb-1" style="gap:8px;flex-wrap:wrap;">
+                                <strong style="font-size:0.84rem;">Uji Bayar Midtrans Simulator</strong>
+                                <span class="neu-badge neu-badge-slate">Sandbox</span>
+                            </div>
+                            <p class="text-secondary" style="font-size:0.8rem;margin:0 0 10px;">{{ $simulatorInfo['instruction'] }}</p>
+                            <a href="{{ $simulatorInfo['simulator_url'] }}" target="_blank" rel="noopener noreferrer" class="neu-btn neu-btn-sage" style="width:100%;">
+                                {{ $simulatorInfo['simulator_cta'] }}
+                            </a>
+                        </div>
+                    @elseif($activeMidtrans->deeplink_url)
                         <a href="{{ $activeMidtrans->deeplink_url }}" target="_blank" rel="noopener noreferrer" class="neu-btn neu-btn-sage mb-2" style="width:100%;">
-                            Buka Aplikasi GoPay
+                            Lanjutkan Pembayaran
                         </a>
                     @endif
 
@@ -67,20 +86,28 @@
             @endif
 
             @if($order->payment_status !== 'paid')
+                @php $selectedChannel = old('channel', session('midtrans_channel', $defaultChannel ?? 'qris')); @endphp
                 <form method="POST" action="{{ route('member.orders.pay.midtrans', $order) }}">
                     @csrf
                     <div class="neu-field">
-                        <span class="neu-label">Pilih kanal pembayaran instan</span>
-                        <div class="neu-grid-2" style="gap:10px;">
-                            @foreach($midtransChannels as $chKey => $chLabel)
-                                <label class="neu-radio-card" style="padding:11px 14px;">
-                                    <span class="flex-gap">
-                                        <input type="radio" name="channel" value="{{ $chKey }}" {{ $loop->first ? 'checked' : '' }}>
-                                        <strong>{{ $chLabel }}</strong>
-                                    </span>
-                                </label>
-                            @endforeach
-                        </div>
+                        <span class="neu-label">Pilih kanal pembayaran instan ({{ count($midtransChannels) }} metode)</span>
+                        @foreach($midtransChannelGroups as $groupLabel => $groupKeys)
+                            <div class="neu-channel-group mb-3">
+                                <div class="neu-channel-group-title">{{ $groupLabel }}</div>
+                                <div class="neu-grid-2" style="gap:10px;">
+                                    @foreach($groupKeys as $chKey)
+                                        @if(isset($midtransChannels[$chKey]))
+                                            <label class="neu-radio-card" style="padding:11px 14px;">
+                                                <span class="flex-gap">
+                                                    <input type="radio" name="channel" value="{{ $chKey }}" {{ $selectedChannel === $chKey ? 'checked' : '' }}>
+                                                    <strong>{{ $midtransChannels[$chKey] }}</strong>
+                                                </span>
+                                            </label>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                     <button type="submit" class="neu-btn neu-btn-primary" style="width:100%;">
                         Bayar Sekarang — Rp{{ number_format($amountToPay, 0, ',', '.') }}

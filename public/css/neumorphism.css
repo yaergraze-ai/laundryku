@@ -3470,3 +3470,51 @@ body.neu-auth-body {
         display: inline-flex;
     }
 }
+
+/* ---------- Categorized Midtrans Channels & Copyable Simulator Box ---------- */
+.neu-channel-group-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 0 0 8px;
+}
+
+.neu-copy-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--neu-inset-sm);
+    min-width: 0;
+}
+
+.neu-copy-label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 2px;
+}
+
+.neu-copy-code {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    word-break: break-all;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.neu-sandbox-box {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(61, 107, 89, 0.08);
+    border: 1px solid rgba(61, 107, 89, 0.22);
+}

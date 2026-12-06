@@ -11,13 +11,27 @@ use RuntimeException;
 class MidtransCoreService
 {
     public const SUPPORTED_CHANNELS = [
-        'qris' => 'QRIS (Semua E-Wallet & Mobile Banking)',
+        'qris' => 'QRIS (Semua E-Wallet & M-Banking)',
+        'gopay' => 'GoPay',
+        'shopeepay' => 'ShopeePay',
         'va_bca' => 'BCA Virtual Account',
+        'va_mandiri' => 'Mandiri Bill Payment',
         'va_bni' => 'BNI Virtual Account',
         'va_bri' => 'BRI Virtual Account',
-        'va_mandiri' => 'Mandiri Bill Payment',
         'va_permata' => 'Permata Virtual Account',
-        'gopay' => 'GoPay / QRIS Deeplink',
+        'va_cimb' => 'CIMB Niaga Virtual Account',
+        'va_bsi' => 'BSI Virtual Account',
+        'alfamart' => 'Alfamart',
+        'indomaret' => 'Indomaret',
+        'akulaku' => 'Akulaku PayLater',
+        'kredivo' => 'Kredivo PayLater',
+    ];
+
+    public const CHANNEL_GROUPS = [
+        'QRIS & E-Wallet' => ['qris', 'gopay', 'shopeepay'],
+        'Virtual Account Bank' => ['va_bca', 'va_mandiri', 'va_bni', 'va_bri', 'va_permata', 'va_cimb', 'va_bsi'],
+        'Minimarket / Gerai Retail' => ['alfamart', 'indomaret'],
+        'PayLater / Cicilan' => ['akulaku', 'kredivo'],
     ];
 
     public function __construct(
@@ -86,20 +100,30 @@ class MidtransCoreService
                 $payload['qris'] = ['acquirer' => 'gopay'];
                 $methodMap = 'qris';
                 break;
+            case 'gopay':
+                $payload['payment_type'] = 'gopay';
+                $payload['gopay'] = [
+                    'enable_callback' => true,
+                    'callback_url' => route('member.orders.pay', $order),
+                ];
+                $methodMap = 'ewallet';
+                break;
+            case 'shopeepay':
+                $payload['payment_type'] = 'shopeepay';
+                $payload['shopeepay'] = [
+                    'callback_url' => route('member.orders.pay', $order),
+                ];
+                $methodMap = 'ewallet';
+                break;
             case 'va_bca':
-                $payload['payment_type'] = 'bank_transfer';
-                $payload['bank_transfer'] = ['bank' => 'bca'];
-                $methodMap = 'va_bca';
-                break;
             case 'va_bni':
-                $payload['payment_type'] = 'bank_transfer';
-                $payload['bank_transfer'] = ['bank' => 'bni'];
-                $methodMap = 'bank_transfer';
-                break;
             case 'va_bri':
+            case 'va_cimb':
+            case 'va_bsi':
+                $bank = substr($channel, 3);
                 $payload['payment_type'] = 'bank_transfer';
-                $payload['bank_transfer'] = ['bank' => 'bri'];
-                $methodMap = 'bank_transfer';
+                $payload['bank_transfer'] = ['bank' => $bank];
+                $methodMap = $channel === 'va_bca' ? 'va_bca' : 'bank_transfer';
                 break;
             case 'va_permata':
                 $payload['payment_type'] = 'permata';
@@ -113,12 +137,21 @@ class MidtransCoreService
                 ];
                 $methodMap = 'bank_transfer';
                 break;
-            case 'gopay':
-                $payload['payment_type'] = 'gopay';
-                $payload['gopay'] = [
-                    'enable_callback' => true,
-                    'callback_url' => route('member.orders.pay', $order),
+            case 'alfamart':
+            case 'indomaret':
+                $payload['payment_type'] = 'cstore';
+                $payload['cstore'] = [
+                    'store' => $channel,
+                    'message' => mb_substr('Pembayaran LaundryKu ' . $order->ticket_code, 0, 50),
                 ];
+                $methodMap = 'bank_transfer';
+                break;
+            case 'akulaku':
+                $payload['payment_type'] = 'akulaku';
+                $methodMap = 'ewallet';
+                break;
+            case 'kredivo':
+                $payload['payment_type'] = 'kredivo';
                 $methodMap = 'ewallet';
                 break;
         }
@@ -135,7 +168,7 @@ class MidtransCoreService
             throw new RuntimeException('Midtrans Core API error: ' . ($body['status_message'] ?? $response->body()));
         }
 
-        // Parse Core API fields (VA number, biller/bill_key, QRIS actions, deeplink)
+        // Parse Core API fields (VA number, C-Store payment_code, biller/bill_key, QRIS actions, deeplink/redirect)
         $vaBank = null;
         $vaNumber = null;
         if (! empty($body['va_numbers'][0])) {
@@ -144,6 +177,13 @@ class MidtransCoreService
         } elseif (! empty($body['permata_va_number'])) {
             $vaBank = 'PERMATA';
             $vaNumber = (string) $body['permata_va_number'];
+        } elseif (! empty($body['payment_code'])) {
+            $vaBank = strtoupper((string) ($body['store'] ?? $channel));
+            $vaNumber = (string) $body['payment_code'];
+        } elseif (! empty($body['bill_key'])) {
+            $vaBank = 'MANDIRI';
+        } else {
+            $vaBank = strtoupper($channel);
         }
 
         $qrisUrl = null;
@@ -156,6 +196,9 @@ class MidtransCoreService
                 $deeplinkUrl = $action['url'] ?? null;
             }
         }
+        if (! $deeplinkUrl && ! empty($body['redirect_url'])) {
+            $deeplinkUrl = (string) $body['redirect_url'];
+        }
 
         $payment = Payment::create([
             'order_id' => $order->id,
@@ -164,7 +207,7 @@ class MidtransCoreService
             'midtrans_order_id' => $midtransOrderId,
             'midtrans_transaction_id' => $body['transaction_id'] ?? null,
             'midtrans_payment_type' => $body['payment_type'] ?? $channel,
-            'va_bank' => $vaBank ?: (! empty($body['bill_key']) ? 'MANDIRI' : null),
+            'va_bank' => $vaBank,
             'va_number' => $vaNumber,
             'biller_code' => $body['biller_code'] ?? null,
             'bill_key' => $body['bill_key'] ?? null,
@@ -187,6 +230,181 @@ class MidtransCoreService
         $this->auditLog->record('midtrans_charge_created', 'Payment', $payment->id, newValues: ['channel' => $channel, 'midtrans_order_id' => $midtransOrderId, 'amount' => $grossAmount], actor: $order->user, outletId: $order->outlet_id);
 
         return $payment;
+    }
+
+    /**
+     * Build copyable codes and verified Midtrans Sandbox Simulator guidance for a charge.
+     *
+     * @return array{
+     *     is_sandbox: bool,
+     *     channel_label: string,
+     *     simulator_url: string,
+     *     simulator_cta: string,
+     *     instruction: string,
+     *     copy_fields: array<int, array{label: string, value: string, button: string}>
+     * }
+     */
+    public function simulatorInfo(Payment $payment): array
+    {
+        $isSandbox = ! (bool) config('services.midtrans.is_production');
+        $paymentType = strtolower(trim((string) $payment->midtrans_payment_type));
+        $bank = strtoupper(trim((string) $payment->va_bank));
+        $copyFields = [];
+
+        if ($paymentType === 'cstore' || in_array($bank, ['ALFAMART', 'INDOMARET'], true)) {
+            $storeLabel = $bank === 'INDOMARET' ? 'Indomaret' : 'Alfamart';
+            if ($payment->va_number) {
+                $copyFields[] = [
+                    'label' => "Kode Pembayaran ({$storeLabel})",
+                    'value' => (string) $payment->va_number,
+                    'button' => 'Salin Kode Bayar',
+                ];
+            }
+
+            return [
+                'is_sandbox' => $isSandbox,
+                'channel_label' => $storeLabel,
+                'simulator_url' => $bank === 'INDOMARET'
+                    ? 'https://simulator.sandbox.midtrans.com/indomaret/phoenix/index'
+                    : 'https://simulator.sandbox.midtrans.com/alfamart/index',
+                'simulator_cta' => "Buka Simulator {$storeLabel}",
+                'instruction' => "Salin kode pembayaran di atas, buka Simulator {$storeLabel}, lalu tempel kode bayarnya.",
+                'copy_fields' => $copyFields,
+            ];
+        }
+
+        if ($paymentType === 'echannel' || ($payment->biller_code && $payment->bill_key)) {
+            if ($payment->biller_code) {
+                $copyFields[] = [
+                    'label' => 'Biller Code',
+                    'value' => (string) $payment->biller_code,
+                    'button' => 'Salin Biller Code',
+                ];
+            }
+            if ($payment->bill_key) {
+                $copyFields[] = [
+                    'label' => 'Bill Key',
+                    'value' => (string) $payment->bill_key,
+                    'button' => 'Salin Bill Key',
+                ];
+            }
+
+            return [
+                'is_sandbox' => $isSandbox,
+                'channel_label' => 'Mandiri Bill Payment',
+                'simulator_url' => 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=mandiri',
+                'simulator_cta' => 'Buka Simulator Mandiri Bill',
+                'instruction' => 'Salin Biller Code dan Bill Key di atas, lalu tempel keduanya di Simulator Mandiri.',
+                'copy_fields' => $copyFields,
+            ];
+        }
+
+        if ($paymentType === 'qris' || $bank === 'QRIS') {
+            if ($payment->qris_url) {
+                $copyFields[] = [
+                    'label' => 'URL Gambar QRIS (Paste ke Simulator QRIS)',
+                    'value' => (string) $payment->qris_url,
+                    'button' => 'Salin URL QRIS',
+                ];
+            }
+            if ($payment->qris_string) {
+                $copyFields[] = [
+                    'label' => 'Kode String QRIS',
+                    'value' => (string) $payment->qris_string,
+                    'button' => 'Salin QR String',
+                ];
+            }
+
+            return [
+                'is_sandbox' => $isSandbox,
+                'channel_label' => 'QRIS Instant',
+                'simulator_url' => 'https://simulator.sandbox.midtrans.com/v2/qris/index',
+                'simulator_cta' => 'Buka Simulator QRIS',
+                'instruction' => 'Salin URL Gambar QRIS di atas, buka Simulator QRIS, lalu tempel URL tersebut untuk simulasi bayar.',
+                'copy_fields' => $copyFields,
+            ];
+        }
+
+        if ($paymentType === 'gopay' || $bank === 'GOPAY') {
+            if ($payment->deeplink_url) {
+                $copyFields[] = [
+                    'label' => 'Link Simulator GoPay',
+                    'value' => (string) $payment->deeplink_url,
+                    'button' => 'Salin Link',
+                ];
+            }
+            if ($payment->qris_url) {
+                $copyFields[] = [
+                    'label' => 'URL Gambar QR GoPay',
+                    'value' => (string) $payment->qris_url,
+                    'button' => 'Salin URL QR',
+                ];
+            }
+
+            return [
+                'is_sandbox' => $isSandbox,
+                'channel_label' => 'GoPay',
+                'simulator_url' => $payment->deeplink_url ?: 'https://simulator.sandbox.midtrans.com/v2/deeplink/index',
+                'simulator_cta' => 'Buka Simulator GoPay',
+                'instruction' => 'Klik Buka Simulator GoPay (atau salin link/URL QR-nya), lalu selesaikan simulasi pembayaran.',
+                'copy_fields' => $copyFields,
+            ];
+        }
+
+        if (in_array($paymentType, ['shopeepay', 'akulaku', 'kredivo'], true)
+            || in_array($bank, ['SHOPEEPAY', 'AKULAKU', 'KREDIVO'], true)) {
+            $resolvedType = in_array($paymentType, ['shopeepay', 'akulaku', 'kredivo'], true)
+                ? $paymentType
+                : strtolower($bank);
+            $label = match ($resolvedType) {
+                'shopeepay' => 'ShopeePay',
+                'akulaku' => 'Akulaku PayLater',
+                'kredivo' => 'Kredivo PayLater',
+                default => strtoupper($resolvedType),
+            };
+            if ($payment->deeplink_url) {
+                $copyFields[] = [
+                    'label' => "Link Simulator {$label}",
+                    'value' => (string) $payment->deeplink_url,
+                    'button' => 'Salin Link',
+                ];
+            }
+
+            return [
+                'is_sandbox' => $isSandbox,
+                'channel_label' => $label,
+                'simulator_url' => $payment->deeplink_url ?: 'https://simulator.sandbox.midtrans.com/',
+                'simulator_cta' => "Buka Simulator {$label}",
+                'instruction' => "Klik Buka Simulator {$label} (atau salin link di atas) untuk menyelesaikan simulasi pembayaran.",
+                'copy_fields' => $copyFields,
+            ];
+        }
+
+        $vaUrls = [
+            'BCA' => 'https://simulator.sandbox.midtrans.com/bca/va/index',
+            'BNI' => 'https://simulator.sandbox.midtrans.com/bni/va/index',
+            'BRI' => 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=bri',
+            'PERMATA' => 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=permata',
+            'CIMB' => 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=cimb',
+            'BSI' => 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=bsi',
+        ];
+        $displayBank = $bank !== '' ? $bank : 'Bank';
+        if ($payment->va_number) {
+            $copyFields[] = [
+                'label' => "Nomor Virtual Account ({$displayBank})",
+                'value' => (string) $payment->va_number,
+                'button' => 'Salin Nomor VA',
+            ];
+        }
+
+        return [
+            'is_sandbox' => $isSandbox,
+            'channel_label' => "{$displayBank} Virtual Account",
+            'simulator_url' => $vaUrls[$bank] ?? 'https://simulator.sandbox.midtrans.com/',
+            'simulator_cta' => "Buka Simulator {$displayBank} VA",
+            'instruction' => "Salin nomor Virtual Account di atas, buka simulator {$displayBank}, lalu tempel untuk simulasi bayar.",
+            'copy_fields' => $copyFields,
+        ];
     }
 
     public function checkStatus(Payment $payment): array

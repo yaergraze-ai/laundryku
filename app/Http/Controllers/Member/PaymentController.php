@@ -47,7 +47,16 @@ class PaymentController extends Controller
         $qrisSvg = (new Writer($renderer))->writeString($qrisPayload);
 
         $midtransConfigured = $this->midtrans->isConfigured();
+        $midtransIsSandbox = ! (bool) config('services.midtrans.is_production');
         $midtransChannels = MidtransCoreService::SUPPORTED_CHANNELS;
+        $midtransChannelGroups = MidtransCoreService::CHANNEL_GROUPS;
+        $simulatorInfo = $activeMidtrans ? $this->midtrans->simulatorInfo($activeMidtrans) : null;
+        $defaultChannel = match ($order->payment_method) {
+            'va_bca' => 'va_bca',
+            'ewallet' => 'gopay',
+            'bank_transfer' => 'va_bni',
+            default => 'qris',
+        };
 
         return view('member.orders.payment', compact(
             'order',
@@ -55,7 +64,11 @@ class PaymentController extends Controller
             'amountToPay',
             'activeMidtrans',
             'midtransConfigured',
-            'midtransChannels'
+            'midtransIsSandbox',
+            'midtransChannels',
+            'midtransChannelGroups',
+            'simulatorInfo',
+            'defaultChannel'
         ));
     }
 
@@ -93,6 +106,7 @@ class PaymentController extends Controller
         }
 
         return redirect()->route('member.orders.pay', $order)
+            ->with('midtrans_channel', $validated['channel'])
             ->with('success', "Tagihan Midtrans Core API ({$payment->midtrans_order_id}) berhasil dibuat. Silakan selesaikan pembayaran.");
     }
 

@@ -6,8 +6,11 @@ use App\Database\PgBouncerPostgresConnection;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\MidtransCoreService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Facades\Http;
 use PDO;
 use Tests\TestCase;
 
@@ -208,5 +211,146 @@ class MidtransAndApiTest extends TestCase
             ->assertSee('3. Pengantaran')
             ->assertSee('4. Pembayaran')
             ->assertDontSee('4. Ringkasan');
+    }
+
+    public function test_midtrans_core_supports_14_channels_and_renders_simulator_copy_codes(): void
+    {
+        config()->set('services.midtrans.server_key', 'SB-Mid-server-TestKey-999');
+        config()->set('services.midtrans.is_production', false);
+
+        $this->assertCount(14, MidtransCoreService::SUPPORTED_CHANNELS);
+        $groupedKeys = array_merge(...array_values(MidtransCoreService::CHANNEL_GROUPS));
+        $this->assertEqualsCanonicalizing(array_keys(MidtransCoreService::SUPPORTED_CHANNELS), $groupedKeys);
+
+        $budi = User::where('email', 'budi@laundryku.test')->firstOrFail();
+        $order = Order::where('user_id', $budi->id)->where('payment_status', '!=', 'paid')->firstOrFail();
+
+        Http::fake(function (HttpClientRequest $req) {
+            $body = $req->data();
+            $type = $body['payment_type'] ?? '';
+            $orderId = $body['transaction_details']['order_id'] ?? 'ORD-FAKE';
+
+            if ($type === 'cstore') {
+                $store = $body['cstore']['store'] ?? 'alfamart';
+
+                return Http::response([
+                    'status_code' => '201',
+                    'status_message' => 'Success, cstore transaction is successful',
+                    'transaction_id' => 'trx-' . $store,
+                    'order_id' => $orderId,
+                    'payment_type' => 'cstore',
+                    'store' => $store,
+                    'payment_code' => '4716445267299195',
+                ], 200);
+            }
+
+            if ($type === 'bank_transfer') {
+                $bank = $body['bank_transfer']['bank'] ?? 'cimb';
+
+                return Http::response([
+                    'status_code' => '201',
+                    'transaction_id' => 'trx-' . $bank,
+                    'order_id' => $orderId,
+                    'payment_type' => 'bank_transfer',
+                    'va_numbers' => [
+                        ['bank' => $bank, 'va_number' => '7648999409578605'],
+                    ],
+                ], 200);
+            }
+
+            if ($type === 'echannel') {
+                return Http::response([
+                    'status_code' => '201',
+                    'transaction_id' => 'trx-mandiri',
+                    'order_id' => $orderId,
+                    'payment_type' => 'echannel',
+                    'biller_code' => '70012',
+                    'bill_key' => '889900112233',
+                ], 200);
+            }
+
+            if ($type === 'shopeepay') {
+                return Http::response([
+                    'status_code' => '201',
+                    'transaction_id' => 'trx-spay',
+                    'order_id' => $orderId,
+                    'payment_type' => 'shopeepay',
+                    'actions' => [
+                        ['name' => 'deeplink-redirect', 'url' => 'https://simulator.sandbox.midtrans.com/shopeepay/payment-pin?referenceId=REF1'],
+                    ],
+                ], 200);
+            }
+
+            if (in_array($type, ['akulaku', 'kredivo'], true)) {
+                return Http::response([
+                    'status_code' => '201',
+                    'transaction_id' => 'trx-' . $type,
+                    'order_id' => $orderId,
+                    'payment_type' => $type,
+                    'redirect_url' => "https://api.sandbox.midtrans.com/v1/redirect?type=merchant&paymentType={$type}",
+                ], 200);
+            }
+
+            return Http::response([
+                'status_code' => '201',
+                'transaction_id' => 'trx-qris',
+                'order_id' => $orderId,
+                'payment_type' => 'qris',
+                'qr_string' => '000201010212TESTQRISSTRING',
+                'actions' => [
+                    ['name' => 'generate-qr-code', 'url' => 'https://api.sandbox.midtrans.com/v2/qris/fake-uuid/qr-code'],
+                ],
+            ], 200);
+        });
+
+        $svc = app(MidtransCoreService::class);
+
+        $cimb = $svc->charge($order->fresh(), 'va_cimb');
+        $cimbSim = $svc->simulatorInfo($cimb);
+        $this->assertSame('https://simulator.sandbox.midtrans.com/openapi/va/index?bank=cimb', $cimbSim['simulator_url']);
+        $this->assertSame('Salin Nomor VA', $cimbSim['copy_fields'][0]['button']);
+
+        $bsi = $svc->charge($order->fresh(), 'va_bsi');
+        $this->assertSame('https://simulator.sandbox.midtrans.com/openapi/va/index?bank=bsi', $svc->simulatorInfo($bsi)['simulator_url']);
+
+        $spay = $svc->charge($order->fresh(), 'shopeepay');
+        $spaySim = $svc->simulatorInfo($spay);
+        $this->assertSame('Buka Simulator ShopeePay', $spaySim['simulator_cta']);
+        $this->assertSame('Salin Link', $spaySim['copy_fields'][0]['button']);
+
+        $aku = $svc->charge($order->fresh(), 'akulaku');
+        $this->assertSame('Buka Simulator Akulaku PayLater', $svc->simulatorInfo($aku)['simulator_cta']);
+
+        $krd = $svc->charge($order->fresh(), 'kredivo');
+        $this->assertSame('Buka Simulator Kredivo PayLater', $svc->simulatorInfo($krd)['simulator_cta']);
+
+        $indo = $svc->charge($order->fresh(), 'indomaret');
+        $this->assertSame('https://simulator.sandbox.midtrans.com/indomaret/phoenix/index', $svc->simulatorInfo($indo)['simulator_url']);
+
+        $alfa = $svc->charge($order->fresh(), 'alfamart');
+        $this->assertSame('https://simulator.sandbox.midtrans.com/alfamart/index', $svc->simulatorInfo($alfa)['simulator_url']);
+        $this->actingAs($budi)->get("/member/pesanan/{$order->id}/bayar")
+            ->assertOk()
+            ->assertSee('QRIS & E-Wallet')
+            ->assertSee('Virtual Account Bank')
+            ->assertSee('Minimarket / Gerai Retail')
+            ->assertSee('PayLater / Cicilan')
+            ->assertSee('Salin Kode Bayar')
+            ->assertSee('https://simulator.sandbox.midtrans.com/alfamart/index');
+
+        $mandiri = $svc->charge($order->fresh(), 'va_mandiri');
+        $this->assertSame('https://simulator.sandbox.midtrans.com/openapi/va/index?bank=mandiri', $svc->simulatorInfo($mandiri)['simulator_url']);
+        $this->actingAs($budi)->get("/member/pesanan/{$order->id}/bayar")
+            ->assertOk()
+            ->assertSee('Salin Biller Code')
+            ->assertSee('Salin Bill Key');
+
+        $qris = $svc->charge($order->fresh(), 'qris');
+        $this->assertSame('https://simulator.sandbox.midtrans.com/v2/qris/index', $svc->simulatorInfo($qris)['simulator_url']);
+        $this->actingAs($budi)->get("/member/pesanan/{$order->id}/bayar")
+            ->assertOk()
+            ->assertSee('Salin URL QRIS')
+            ->assertSee('Salin QR String')
+            ->assertSee('https://simulator.sandbox.midtrans.com/v2/qris/index');
     }
 }

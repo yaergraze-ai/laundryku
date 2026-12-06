@@ -322,7 +322,14 @@
                 <div class="neu-field">
                     <span class="neu-label">Pilih metode pembayaran</span>
                     <div class="neu-grid-2">
-                        @foreach(['qris' => 'QRIS Instant', 'va_bca' => 'Virtual Account BCA', 'bank_transfer' => 'Transfer Bank (Upload Bukti)', 'ewallet' => 'GoPay / OVO / DANA', 'cod' => 'COD saat kurir antar', 'cash' => 'Tunai saat ambil di outlet'] as $val => $label)
+                        @foreach([
+                            'qris' => 'QRIS Instant (Semua E-Wallet & M-Banking)',
+                            'va_bca' => 'Virtual Account Bank (BCA, Mandiri, BNI, BRI, Permata, CIMB, BSI)',
+                            'ewallet' => 'E-Wallet & PayLater (GoPay, ShopeePay, Akulaku, Kredivo)',
+                            'bank_transfer' => 'Gerai Retail & Transfer (Alfamart, Indomaret, Transfer Bank)',
+                            'cod' => 'COD saat kurir antar',
+                            'cash' => 'Tunai saat ambil di outlet',
+                        ] as $val => $label)
                             <label class="neu-radio-card">
                                 <span class="flex-gap">
                                     <input type="radio" name="payment_method" value="{{ $val }}" {{ old('payment_method', 'qris') === $val ? 'checked' : '' }}>
