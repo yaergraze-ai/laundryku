@@ -122,4 +122,53 @@ class AuthOtpAndOAuthTest extends TestCase
         $res->assertRedirect(route('login'));
         $res->assertSessionHasErrors('identity');
     }
+
+    public function test_auth_error_messages_are_natural_indonesian_and_distinguish_email_vs_password(): void
+    {
+        $res1 = $this->from('/masuk')->post('/masuk', [
+            'identity' => 'tidakada@contoh.com',
+            'password' => 'SandiAcak123!',
+        ]);
+        $res1->assertRedirect('/masuk')->assertSessionHasErrors('identity');
+        $msg1 = session('errors')->first('identity');
+        $this->assertStringContainsString('belum terdaftar', $msg1);
+        $this->assertStringNotContainsString('Kredensial tidak cocok', $msg1);
+
+        $this->get('/masuk')
+            ->assertOk()
+            ->assertSee('Email ini belum terdaftar')
+            ->assertDontSee('Periksa kembali isian Anda:');
+
+        $res2 = $this->from('/masuk')->post('/masuk', [
+            'identity' => 'budi@laundryku.test',
+            'password' => 'SalahBanget123!',
+        ]);
+        $res2->assertRedirect('/masuk')->assertSessionHasErrors('password');
+        $this->assertStringContainsString('Kata sandi', session('errors')->first('password'));
+
+        $this->get('/masuk')
+            ->assertOk()
+            ->assertSee('Kata sandi yang Anda masukkan salah')
+            ->assertSee('data-auth-initial-step="2"', false);
+
+        $res3 = $this->from('/daftar')->post('/daftar', [
+            'name' => 'Duplikat Budi',
+            'phone' => '+6281234567890',
+            'email' => 'BUDI@LAUNDRYKU.TEST',
+            'password' => 'KuatBanget#2026!',
+            'password_confirmation' => 'KuatBanget#2026!',
+        ]);
+        $res3->assertRedirect('/daftar')->assertSessionHasErrors(['email', 'phone']);
+        $errs = session('errors');
+        $this->assertStringContainsString('sudah terdaftar', $errs->first('email'));
+        $this->assertStringContainsString('sudah terdaftar', $errs->first('phone'));
+        $this->assertStringNotContainsString('has already been taken', $errs->first('email'));
+        $this->assertStringNotContainsString('has already been taken', $errs->first('phone'));
+
+        $res4 = $this->from('/lupa-password')->post('/lupa-password', [
+            'email' => 'tidak.terdaftar@contoh.com',
+        ]);
+        $res4->assertRedirect('/lupa-password')->assertSessionHasErrors('email');
+        $this->assertStringContainsString('belum terdaftar', session('errors')->first('email'));
+    }
 }

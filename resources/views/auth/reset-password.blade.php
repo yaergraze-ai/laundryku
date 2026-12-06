@@ -4,7 +4,7 @@
 @section('content')
 <div class="neu-card">
     <h1 style="font-size:1.85rem;margin-bottom:6px;">Buat kata sandi baru</h1>
-    <p class="text-secondary mb-3" style="font-size:0.9rem;">Masukkan kode OTP 6 digit dari email Anda dan kata sandi kuat baru.</p>
+    <p class="text-secondary mb-3" style="font-size:0.9rem;">Masukkan kode OTP 6 digit dari email lalu buat kata sandi baru.</p>
 
     <form method="POST" action="{{ route('password.update') }}">
         @csrf

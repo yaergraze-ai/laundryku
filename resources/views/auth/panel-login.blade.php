@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="neu-card neu-auth-card">
-    <form method="POST" action="{{ route('panel.login.post') }}" data-auth-wizard="panel-login">
+    <form method="POST" action="{{ route('panel.login.post') }}" data-auth-wizard="panel-login" data-auth-initial-step="{{ $errors->has('password') && old('email') ? 2 : 1 }}">
         @csrf
         <div class="is-hidden" aria-hidden="true">
             <label>Website <input type="text" name="website_url" tabindex="-1" autocomplete="off"></label>
@@ -25,16 +25,16 @@
 
             <div class="neu-auth-security">
                 @include('partials.icon', ['name' => 'shield', 'size' => 14])
-                <span>Akses terenkripsi dengan audit log outlet otomatis</span>
+                <span>Khusus akses internal outlet</span>
             </div>
         </div>
 
         <div class="neu-auth-step is-hidden" data-auth-step="2">
             <div class="flex-between mb-1">
-                <h2 style="font-size:1.5rem;margin:0;">Verifikasi pegawai</h2>
+                <h2 style="font-size:1.5rem;margin:0;">Masukkan kata sandi</h2>
                 <span class="neu-auth-step-pill" data-auth-step-badge>Langkah 2 / 2</span>
             </div>
-            <p class="text-secondary mb-2" style="font-size:0.86rem;">Masukkan kata sandi untuk email berikut:</p>
+            <p class="text-secondary mb-2" style="font-size:0.86rem;">Masuk sebagai:</p>
 
             <div class="neu-auth-identity-chip mb-3">
                 <span class="font-mono" data-auth-preview="panel-email">{{ old('email') }}</span>

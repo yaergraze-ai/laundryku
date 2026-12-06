@@ -46,7 +46,7 @@ class OtpVerificationController extends Controller
         $validated = $request->validate([
             'otp_code' => ['required', 'string', 'regex:/^[0-9]{6}$/'],
         ], [
-            'otp_code.regex' => 'Masukkan 6 digit angka kode OTP dengan lengkap.',
+            'otp_code.regex' => 'Masukkan lengkap 6 digit angka kode OTP.',
         ]);
 
         $user = User::findOrFail($userId);
@@ -57,7 +57,7 @@ class OtpVerificationController extends Controller
         if ($method === 'totp') {
             $plainSecret = $this->totpService->decryptSecret($user->totp_secret);
             if (! $plainSecret || ! $this->totpService->verifyCode($plainSecret, $validated['otp_code'])) {
-                return back()->withErrors(['otp_code' => 'Kode Google Authenticator tidak valid atau sudah berganti.']);
+                return back()->withErrors(['otp_code' => 'Kode Google Authenticator salah atau sudah berganti. Masukkan kode terbaru di aplikasi.']);
             }
             $this->auditLog->record('totp_verified', 'User', $user->id, actor: $user, request: $request);
         } else {
@@ -83,7 +83,7 @@ class OtpVerificationController extends Controller
         $this->auditLog->record('login_2fa_completed', 'User', $user->id, actor: $user, request: $request);
 
         return redirect()->intended(route($user->homeRoute()))
-            ->with('success', 'Verifikasi keamanan berhasil. Selamat datang kembali!');
+            ->with('success', 'Verifikasi berhasil. Selamat datang kembali!');
     }
 
     public function resend(Request $request)
@@ -102,6 +102,6 @@ class OtpVerificationController extends Controller
             return back()->withErrors(['otp_code' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Kode OTP baru telah dikirim ke ' . $user->email . '.');
+        return back()->with('success', "Kode OTP baru sudah dikirim ke {$user->email}. Cek kotak masuk atau folder spam.");
     }
 }

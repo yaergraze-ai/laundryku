@@ -47,6 +47,9 @@ class AuthController extends Controller
         $validated = $request->validate([
             'identity' => ['required', 'string', 'max:160'],
             'password' => ['required', 'string'],
+        ], [
+            'identity.required' => 'Masukkan nomor WhatsApp atau email Anda.',
+            'password.required' => 'Masukkan kata sandi Anda.',
         ]);
 
         $ipKey = 'login-ip:' . $request->ip();
@@ -55,7 +58,7 @@ class AuthController extends Controller
 
             return back()
                 ->withInput($request->only('identity'))
-                ->withErrors(['identity' => "Terlalu banyak percobaan masuk. Coba kembali dalam {$seconds} detik."]);
+                ->withErrors(['identity' => "Terlalu banyak percobaan masuk. Tunggu {$seconds} detik lalu coba lagi."]);
         }
 
         $identity = trim($validated['identity']);
@@ -78,6 +81,10 @@ class AuthController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:160'],
             'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Masukkan email pegawai Anda.',
+            'email.email' => 'Format email sepertinya belum benar.',
+            'password.required' => 'Masukkan kata sandi Anda.',
         ]);
 
         $ipKey = 'panel-login-ip:' . $request->ip();
@@ -86,7 +93,7 @@ class AuthController extends Controller
 
             return back()
                 ->withInput($request->only('email'))
-                ->withErrors(['email' => "Terlalu banyak percobaan masuk panel. Coba kembali dalam {$seconds} detik."]);
+                ->withErrors(['email' => "Terlalu banyak percobaan masuk. Tunggu {$seconds} detik lalu coba lagi."]);
         }
 
         $user = User::where('email', strtolower(trim($validated['email'])))->first();
@@ -101,9 +108,17 @@ class AuthController extends Controller
         if (! $user) {
             RateLimiter::hit($ipKey, 300);
 
+            if ($panelMode) {
+                $notFoundMessage = 'Email ini belum terdaftar sebagai akun pegawai.';
+            } elseif (str_contains(trim((string) $request->input('identity', '')), '@')) {
+                $notFoundMessage = 'Email ini belum terdaftar. Cek lagi penulisannya atau daftar dulu.';
+            } else {
+                $notFoundMessage = 'Nomor WhatsApp ini belum terdaftar. Cek lagi nomornya atau daftar dulu.';
+            }
+
             return back()
                 ->withInput($request->except('password'))
-                ->withErrors([$errorField => 'Kredensial tidak cocok dengan akun kami.']);
+                ->withErrors([$errorField => $notFoundMessage]);
         }
 
         if ($panelMode && ! $user->isPanelUser()) {
@@ -112,7 +127,7 @@ class AuthController extends Controller
 
             return back()
                 ->withInput($request->except('password'))
-                ->withErrors([$errorField => 'Portal ini khusus pegawai, kurir, admin, dan superadmin.']);
+                ->withErrors([$errorField => 'Akun member tidak bisa masuk di sini. Gunakan halaman Masuk Member.']);
         }
 
         if (! $panelMode && $user->isPanelUser()) {
@@ -120,7 +135,7 @@ class AuthController extends Controller
 
             return back()
                 ->withInput($request->except('password'))
-                ->withErrors([$errorField => 'Akun operasional wajib masuk melalui halaman Panel Operasional.']);
+                ->withErrors([$errorField => 'Akun pegawai masuknya lewat halaman Panel Operasional.']);
         }
 
         if ($user->isLocked()) {
@@ -128,17 +143,24 @@ class AuthController extends Controller
 
             return back()
                 ->withInput($request->except('password'))
-                ->withErrors([$errorField => "Akun terkunci sementara karena percobaan sandi berulang. Coba lagi dalam {$minutes} menit."]);
+                ->withErrors([$errorField => "Akun sedang dikunci sementara karena salah sandi berulang. Coba lagi dalam {$minutes} menit atau reset lewat Lupa kata sandi."]);
         }
 
         if (! $user->is_active) {
             return back()
                 ->withInput($request->except('password'))
-                ->withErrors([$errorField => 'Akun Anda berstatus nonaktif. Hubungi administrator.']);
+                ->withErrors([$errorField => 'Akun Anda sedang nonaktif. Hubungi admin outlet jika butuh bantuan.']);
         }
 
         if (! $user->password || ! Hash::check($password, $user->password)) {
             RateLimiter::hit($ipKey, 300);
+
+            if (! $user->password && $user->google_id) {
+                return back()
+                    ->withInput($request->except('password'))
+                    ->withErrors(['password' => 'Akun ini daftar pakai Google. Klik "Lanjutkan dengan Google" atau buat kata sandi lewat Lupa kata sandi.']);
+            }
+
             $attempts = $user->failed_login_attempts + 1;
             $maxAttempts = max(3, (int) config('services.security.login_max_attempts', 5));
             $updates = ['failed_login_attempts' => $attempts];
@@ -146,14 +168,19 @@ class AuthController extends Controller
             if ($attempts >= $maxAttempts) {
                 $updates['locked_until'] = now()->addMinutes(15);
                 $this->auditLog->record('account_locked', 'User', $user->id, newValues: ['attempts' => $attempts], actor: $user, request: $request);
+                $passwordMessage = 'Kata sandi salah berulang kali. Demi keamanan, akun dikunci sementara selama 15 menit.';
             } else {
                 $this->auditLog->record('login_failed', 'User', $user->id, newValues: ['attempts' => $attempts], actor: $user, request: $request);
+                $remaining = $maxAttempts - $attempts;
+                $passwordMessage = $remaining <= 2
+                    ? "Kata sandi salah. Sisa {$remaining} kali kesempatan sebelum akun dikunci sementara."
+                    : 'Kata sandi yang Anda masukkan salah. Coba cek lagi atau klik Lupa kata sandi.';
             }
             $user->update($updates);
 
             return back()
                 ->withInput($request->except('password'))
-                ->withErrors([$errorField => 'Kredensial tidak cocok dengan akun kami.']);
+                ->withErrors(['password' => $passwordMessage]);
         }
 
         // Reset lockout counter
@@ -179,7 +206,7 @@ class AuthController extends Controller
                 '2fa_remember' => (bool) $request->boolean('remember'),
             ]);
 
-            return redirect()->route('otp.show')->with('info', 'Email Anda belum terverifikasi. Masukkan kode OTP yang dikirim ke email Anda.');
+            return redirect()->route('otp.show')->with('info', 'Email Anda belum diverifikasi. Masukkan kode OTP 6 digit yang baru saja kami kirim ke email Anda.');
         }
 
         // Real 2FA Challenge when enabled on user profile
@@ -221,6 +248,17 @@ class AuthController extends Controller
             abort(422, 'Permintaan tidak valid.');
         }
 
+        $merged = [];
+        if ($request->filled('email')) {
+            $merged['email'] = strtolower(trim((string) $request->input('email')));
+        }
+        if ($request->filled('phone') && preg_match('/^(?:\+62|08)[0-9\s\-]{8,18}$/', trim((string) $request->input('phone')))) {
+            $merged['phone'] = $this->normalizePhone((string) $request->input('phone'));
+        }
+        if ($merged !== []) {
+            $request->merge($merged);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'phone' => ['required', 'string', 'regex:/^(08|\+62)[0-9]{8,13}$/', 'unique:users,phone'],
@@ -228,8 +266,17 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
             'referral_code' => ['nullable', 'string', 'max:20'],
         ], [
-            'phone.regex' => 'Nomor WhatsApp harus diawali 08 atau +62.',
-            'password.min' => 'Kata sandi minimal 8 karakter dan wajib mengandung huruf besar, kecil, angka, serta simbol.',
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'name.min' => 'Nama lengkap minimal 3 huruf.',
+            'phone.required' => 'Nomor WhatsApp wajib diisi.',
+            'phone.regex' => 'Format nomor WhatsApp kurang tepat. Gunakan awalan 08 atau +62.',
+            'phone.unique' => 'Nomor WhatsApp ini sudah terdaftar di akun lain. Coba masuk atau pakai nomor lain.',
+            'email.required' => 'Email aktif wajib diisi.',
+            'email.email' => 'Format email sepertinya belum benar. Cek lagi tanda @ dan domainnya.',
+            'email.unique' => 'Email ini sudah terdaftar. Langsung masuk saja atau pakai email lain.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak sama. Coba ketik ulang.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
         ]);
 
         $referrer = null;
@@ -239,7 +286,7 @@ class AuthController extends Controller
                 ->first();
             if (! $referrer) {
                 return back()->withInput($request->except('password', 'password_confirmation'))
-                    ->withErrors(['referral_code' => 'Kode referral tidak ditemukan.']);
+                    ->withErrors(['referral_code' => 'Kode referral tidak ditemukan. Kosongkan saja kalau tidak punya.']);
             }
         }
 
@@ -285,7 +332,7 @@ class AuthController extends Controller
             '2fa_remember' => false,
         ]);
 
-        return redirect()->route('otp.show')->with('success', 'Pendaftaran diterima! Kode OTP 6 digit telah dikirim ke email Anda.');
+        return redirect()->route('otp.show')->with('success', 'Pendaftaran berhasil! Masukkan kode OTP 6 digit yang sudah dikirim ke email Anda.');
     }
 
     public function logout(Request $request)
@@ -299,7 +346,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with('success', 'Anda telah keluar dengan aman.');
+        return redirect()->route('home')->with('success', 'Anda sudah keluar dari akun.');
     }
 
     private function normalizePhone(string $raw): string

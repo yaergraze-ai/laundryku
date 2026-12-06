@@ -9,9 +9,9 @@
     <h1 style="font-size:1.85rem;margin-bottom:6px;">Masukkan kode verifikasi 6 digit</h1>
     <p class="text-secondary" style="font-size:0.9rem;">
         @if($method === 'totp')
-            Buka aplikasi <strong>Google Authenticator</strong> / Authy Anda dan masukkan kode 6 digit untuk <strong>{{ $user->email }}</strong>.
+            Buka aplikasi <strong>Google Authenticator</strong> dan masukkan kode 6 digit untuk <strong>{{ $user->email }}</strong>.
         @else
-            Kode 6 digit (berlaku 5 menit) telah dikirim ke email <strong>{{ $user->email }}</strong>.
+            Kami sudah mengirim kode 6 digit ke <strong>{{ $user->email }}</strong> (berlaku 5 menit).
         @endif
     </p>
 

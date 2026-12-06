@@ -1,4 +1,4 @@
-const CACHE_NAME = 'laundryku-shell-v5';
+const CACHE_NAME = 'laundryku-shell-v6';
 const SHELL_ASSETS = [
     '/offline.html',
     '/manifest.webmanifest',

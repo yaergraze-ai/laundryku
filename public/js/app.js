@@ -187,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (labelEl) {
                 const labels = ['Belum diisi', 'Sangat Lemah', 'Lemah', 'Cukup', 'Kuat', 'Sangat Kuat'];
-                labelEl.textContent = v.length === 0 ? 'Minimal 8 karakter dengan kombinasi huruf besar, kecil, angka, dan simbol.' : `Kekuatan sandi: ${labels[score]}`;
+                labelEl.textContent = v.length === 0 ? 'Minimal 8 karakter: huruf besar, kecil, angka, dan simbol.' : `Kekuatan sandi: ${labels[score]}`;
             }
             if (rulesWrap) {
                 Object.entries(checks).forEach(([k, pass]) => {
@@ -270,7 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const steps = Array.from(form.querySelectorAll('[data-auth-step]'));
         if (steps.length < 2) return;
 
-        let activeStep = 1;
+        let activeStep = Number(form.dataset.authInitialStep || 1);
 
         const syncPreviews = () => {
             form.querySelectorAll('[data-auth-preview]').forEach((el) => {
@@ -296,12 +296,22 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!currentEl) return true;
 
             const pass = currentEl.querySelector('input[name="password"]');
-            const confirm = currentEl.querySelector('input[name="password_confirmation"]');
-            if (pass && confirm) {
-                confirm.setCustomValidity(confirm.value !== pass.value ? 'Konfirmasi kata sandi harus sama.' : '');
-            }
-
             const controls = Array.from(currentEl.querySelectorAll('input, select, textarea'));
+            controls.forEach((ctrl) => {
+                ctrl.setCustomValidity('');
+                if (ctrl.name === 'password_confirmation' && pass && ctrl.value !== pass.value) {
+                    ctrl.setCustomValidity('Konfirmasi kata sandi harus sama.');
+                    return;
+                }
+                if (ctrl.validity.valueMissing) {
+                    const labelEl = ctrl.id ? form.querySelector(`label[for="${ctrl.id}"]`) : null;
+                    const label = labelEl?.textContent?.trim();
+                    ctrl.setCustomValidity(label ? `${label} wajib diisi.` : 'Kolom ini wajib diisi.');
+                } else if (ctrl.validity.typeMismatch && ctrl.type === 'email') {
+                    ctrl.setCustomValidity('Format email sepertinya belum benar.');
+                }
+            });
+
             for (const ctrl of controls) {
                 if (!ctrl.checkValidity()) {
                     ctrl.reportValidity();
@@ -311,10 +321,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         };
 
-        const confirmInput = form.querySelector('input[name="password_confirmation"]');
-        if (confirmInput) {
-            confirmInput.addEventListener('input', () => confirmInput.setCustomValidity(''));
-        }
+        form.querySelectorAll('input, select, textarea').forEach((ctrl) => {
+            ctrl.addEventListener('input', () => ctrl.setCustomValidity(''));
+        });
 
         form.querySelectorAll('[data-auth-next]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -336,7 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        showStep(1);
+        showStep(activeStep);
     });
 
     // Staff Handover Weighing Panel (dynamic action + live >20% diff alert)

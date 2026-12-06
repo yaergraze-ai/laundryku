@@ -43,20 +43,20 @@ class OtpService
 
         if (! $this->isSmtpConfigured()) {
             throw new RuntimeException(
-                'Konfigurasi SMTP belum lengkap. Isi MAIL_HOST, MAIL_PORT, MAIL_USERNAME, dan MAIL_PASSWORD (mis. Gmail App Password) di file .env agar OTP real dapat dikirim.'
+                'Pengiriman email OTP sedang belum aktif. Hubungi admin untuk bantuan.'
             );
         }
 
         $resendKey = "otp-resend:{$purpose}:{$normalizedEmail}";
         if (RateLimiter::tooManyAttempts($resendKey, 1)) {
             $seconds = RateLimiter::availableIn($resendKey);
-            throw new RuntimeException("Tunggu {$seconds} detik sebelum meminta ulang kode OTP.");
+            throw new RuntimeException("Tunggu {$seconds} detik lagi sebelum minta kirim ulang kode.");
         }
 
         $ipKey = 'otp-ip:' . ($ip ?? '127.0.0.1');
         if (RateLimiter::tooManyAttempts($ipKey, 15)) {
             $seconds = RateLimiter::availableIn($ipKey);
-            throw new RuntimeException("Terlalu banyak permintaan OTP dari IP ini. Coba lagi dalam {$seconds} detik.");
+            throw new RuntimeException("Permintaan kode terlalu sering. Tunggu {$seconds} detik lalu coba lagi.");
         }
 
         // Invalidate previous unconsumed OTPs for same email & purpose
@@ -97,7 +97,8 @@ class OtpService
             ));
         } catch (\Throwable $e) {
             $otpRecord->delete();
-            throw new RuntimeException('Gagal mengirim email OTP melalui SMTP: ' . $e->getMessage());
+            report($e);
+            throw new RuntimeException('Gagal mengirim email OTP saat ini. Coba beberapa saat lagi atau hubungi admin.');
         }
 
         RateLimiter::hit($resendKey, 60);
@@ -129,19 +130,19 @@ class OtpService
             ->first();
 
         if (! $otp) {
-            return ['ok' => false, 'message' => 'Kode OTP tidak ditemukan atau sudah digunakan. Silakan minta kode baru.'];
+            return ['ok' => false, 'message' => 'Kode OTP tidak ditemukan atau sudah terpakai. Klik Kirim ulang untuk dapat kode baru.'];
         }
 
         if ($otp->isExpired()) {
             $otp->update(['consumed_at' => now()]);
 
-            return ['ok' => false, 'message' => 'Kode OTP sudah kedaluwarsa. Silakan kirim ulang kode OTP.'];
+            return ['ok' => false, 'message' => 'Kode OTP sudah habis masa berlakunya. Klik Kirim ulang untuk dapat kode baru.'];
         }
 
         if ($otp->attempts >= $otp->max_attempts) {
             $otp->update(['consumed_at' => now()]);
 
-            return ['ok' => false, 'message' => 'Batas percobaan OTP terlampaui (5x salah). Silakan minta kode OTP baru.'];
+            return ['ok' => false, 'message' => 'Salah memasukkan kode OTP 5 kali. Minta kode OTP baru untuk melanjutkan.'];
         }
 
         if (strlen($sanitizedCode) !== 6 || ! hash_equals($otp->code_hash, $this->hashCode($sanitizedCode))) {
@@ -158,10 +159,10 @@ class OtpService
                     actor: $otp->user,
                 );
 
-                return ['ok' => false, 'message' => 'Kode OTP diblokir setelah 5 kali salah. Silakan minta kode OTP baru.'];
+                return ['ok' => false, 'message' => 'Kode OTP diblokir karena 5 kali salah. Klik Kirim ulang untuk dapat kode baru.'];
             }
 
-            return ['ok' => false, 'message' => "Kode OTP tidak sesuai. Sisa percobaan: {$remaining} kali."];
+            return ['ok' => false, 'message' => "Kode OTP salah. Sisa {$remaining} kali kesempatan."];
         }
 
         $otp->update(['consumed_at' => now()]);

@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="neu-card neu-auth-card">
-    <form method="POST" action="{{ route('login.post') }}" data-auth-wizard="member-login">
+    <form method="POST" action="{{ route('login.post') }}" data-auth-wizard="member-login" data-auth-initial-step="{{ $errors->has('password') && old('identity') ? 2 : 1 }}">
         @csrf
         <div class="is-hidden" aria-hidden="true">
             <label>Website <input type="text" name="website_url" tabindex="-1" autocomplete="off"></label>
@@ -32,7 +32,7 @@
 
             <div class="neu-auth-security">
                 @include('partials.icon', ['name' => 'shield', 'size' => 14])
-                <span>Dilindungi sesi terenkripsi &amp; verifikasi OTP dua langkah</span>
+                <span>Data akun Anda aman &amp; terjaga</span>
             </div>
 
             <div class="flex-between mt-3" style="border-top:1px solid var(--border-hairline);padding-top:12px;font-size:0.84rem;gap:8px;">
@@ -43,10 +43,10 @@
 
         <div class="neu-auth-step is-hidden" data-auth-step="2">
             <div class="flex-between mb-1">
-                <h2 style="font-size:1.55rem;margin:0;">Verifikasi sandi</h2>
+                <h2 style="font-size:1.55rem;margin:0;">Masukkan kata sandi</h2>
                 <span class="neu-auth-step-pill" data-auth-step-badge>Langkah 2 / 2</span>
             </div>
-            <p class="text-secondary mb-2" style="font-size:0.86rem;">Masukkan kata sandi untuk akun berikut:</p>
+            <p class="text-secondary mb-2" style="font-size:0.86rem;">Masuk sebagai:</p>
 
             <div class="neu-auth-identity-chip mb-3">
                 <span class="font-mono" data-auth-preview="identity">{{ old('identity') }}</span>

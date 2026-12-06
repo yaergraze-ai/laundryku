@@ -31,7 +31,7 @@ class GoogleAuthController extends Controller
     {
         if (! self::isConfigured()) {
             return redirect()->route('login')->withErrors([
-                'identity' => 'Google OAuth belum dikonfigurasi di file .env (GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET kosong). Admin dapat mengecek panduan setup di Pengaturan Global.',
+                'identity' => 'Masuk dengan Google sedang belum tersedia. Gunakan email atau WhatsApp untuk masuk.',
             ]);
         }
 
@@ -44,15 +44,17 @@ class GoogleAuthController extends Controller
     {
         if (! self::isConfigured()) {
             return redirect()->route('login')->withErrors([
-                'identity' => 'Google OAuth belum dikonfigurasi pada server.',
+                'identity' => 'Masuk dengan Google sedang belum tersedia. Gunakan email atau WhatsApp untuk masuk.',
             ]);
         }
 
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (\Throwable $e) {
+            report($e);
+
             return redirect()->route('login')->withErrors([
-                'identity' => 'Otentikasi Google dibatalkan atau gagal diverifikasi: ' . $e->getMessage(),
+                'identity' => 'Login dengan Google dibatalkan atau gagal. Silakan coba lagi.',
             ]);
         }
 
@@ -62,7 +64,7 @@ class GoogleAuthController extends Controller
 
         if ($email === '' || ! $emailVerified) {
             return redirect()->route('login')->withErrors([
-                'identity' => 'Akun Google Anda tidak memiliki email terverifikasi.',
+                'identity' => 'Email pada akun Google Anda belum terverifikasi.',
             ]);
         }
 
@@ -74,13 +76,13 @@ class GoogleAuthController extends Controller
                 $this->auditLog->record('google_oauth_blocked_panel_role', 'User', $user->id, actor: $user, request: $request);
 
                 return redirect()->route('panel.login')->withErrors([
-                    'email' => 'Akun operasional wajib masuk menggunakan email & sandi pegawai di halaman Panel Operasional.',
+                    'email' => 'Akun pegawai tidak bisa masuk lewat Google. Gunakan email dan kata sandi di Panel Operasional.',
                 ]);
             }
 
             if (! $user->is_active) {
                 return redirect()->route('login')->withErrors([
-                    'identity' => 'Akun Anda sedang dinonaktifkan oleh administrator.',
+                    'identity' => 'Akun Anda sedang nonaktif. Hubungi admin outlet untuk bantuan.',
                 ]);
             }
 

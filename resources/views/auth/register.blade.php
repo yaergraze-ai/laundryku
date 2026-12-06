@@ -2,8 +2,11 @@
 @section('title', 'Daftar Akun Member — LaundryKu')
 
 @section('content')
+@php
+    $regInitialStep = $errors->has('referral_code') ? 3 : ($errors->has('password') ? 2 : 1);
+@endphp
 <div class="neu-card neu-auth-card">
-    <form method="POST" action="{{ route('register.post') }}" data-auth-wizard="register">
+    <form method="POST" action="{{ route('register.post') }}" data-auth-wizard="register" data-auth-initial-step="{{ $regInitialStep }}">
         @csrf
         <div class="is-hidden" aria-hidden="true">
             <label>Website <input type="text" name="website_url" tabindex="-1" autocomplete="off"></label>
@@ -80,7 +83,7 @@
                 <h2 style="font-size:1.5rem;margin:0;">Konfirmasi &amp; referral</h2>
                 <span class="neu-auth-step-pill" data-auth-step-badge>Langkah 3 / 3</span>
             </div>
-            <p class="text-secondary mb-3" style="font-size:0.86rem;">Periksa data singkat Anda sebelum mengirim kode verifikasi.</p>
+            <p class="text-secondary mb-3" style="font-size:0.86rem;">Pastikan data Anda sudah benar sebelum lanjut.</p>
 
             <div class="neu-well-sm mb-3" style="font-size:0.86rem;">
                 <div><span class="text-muted">Nama:</span> <strong data-auth-preview="reg-name">-</strong></div>

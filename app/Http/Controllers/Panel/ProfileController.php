@@ -68,7 +68,7 @@ class ProfileController extends Controller
         if (! empty($validated['password']) && $user->password) {
             if (empty($validated['current_password']) || ! Hash::check($validated['current_password'], $user->password)) {
                 return back()->withInput()->withErrors([
-                    'current_password' => 'Kata sandi saat ini tidak cocok untuk mengubah kata sandi.',
+                    'current_password' => 'Kata sandi lama yang Anda masukkan salah.',
                 ]);
             }
         }
@@ -112,7 +112,7 @@ class ProfileController extends Controller
         $user = $request->user();
         if (! $this->otpService->isSmtpConfigured()) {
             return back()->withErrors([
-                'two_factor' => 'SMTP belum dikonfigurasi pada file .env. Gunakan Google Authenticator (TOTP) atau lengkapi konfigurasi SMTP.',
+                'two_factor' => 'Pengiriman email belum aktif di server. Anda bisa pakai Google Authenticator sebagai gantinya.',
             ]);
         }
 
@@ -135,7 +135,7 @@ class ProfileController extends Controller
 
         $secret = (string) $request->session()->get('pending_totp_secret', '');
         if (! $secret || ! $this->totpService->verifyCode($secret, $validated['totp_code'])) {
-            return back()->withErrors(['totp_code' => 'Kode 6 digit Authenticator tidak cocok.']);
+            return back()->withErrors(['totp_code' => 'Kode 6 digit dari Google Authenticator tidak cocok. Masukkan kode terbaru.']);
         }
 
         $user->update([

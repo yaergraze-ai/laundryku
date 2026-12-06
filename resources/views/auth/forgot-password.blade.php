@@ -7,7 +7,7 @@
         @include('partials.icon', ['name' => 'droplet', 'size' => 26])
     </div>
     <h1 style="font-size:1.85rem;margin-bottom:6px;">Lupa kata sandi</h1>
-    <p class="text-secondary mb-3" style="font-size:0.9rem;">Masukkan email terdaftar untuk menerima kode OTP 6 digit pemulihan kata sandi.</p>
+    <p class="text-secondary mb-3" style="font-size:0.9rem;">Masukkan email yang terdaftar untuk kirim kode OTP reset kata sandi.</p>
 
     <form method="POST" action="{{ route('password.email') }}" style="text-align:left;">
         @csrf
