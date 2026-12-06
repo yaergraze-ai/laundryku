@@ -705,7 +705,9 @@ a:hover {
 }
 
 .neu-btn-icon.neu-mobile-toggle,
-.neu-mobile-toggle {
+.neu-mobile-toggle,
+.neu-btn-icon.neu-nav-toggle,
+.neu-nav-toggle {
     display: none;
 }
 
@@ -1685,6 +1687,7 @@ a:hover {
 }
 
 @media (max-width: 1080px) {
+    .neu-btn-icon.neu-nav-toggle,
     .neu-nav-toggle {
         display: inline-flex;
     }
