@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!cell.hasAttribute('colspan') && !cell.dataset.label) {
                         cell.dataset.label = headers[colIdx] || '';
                     }
-                    if (!cell.hasAttribute('colspan') && cell.querySelector('form, .neu-btn, details, select')) {
+                    if (!cell.hasAttribute('colspan') && (cell.querySelector('form, .neu-btn, details, select, br') || cell.children.length > 1)) {
                         cell.classList.add('neu-td-stack');
                     }
                     colIdx += span;

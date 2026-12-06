@@ -1865,7 +1865,15 @@ a:hover {
         border-bottom: 1px dashed var(--border-hairline);
         text-align: right;
         font-size: 0.85rem;
+        white-space: normal !important;
+        min-width: 0;
+        max-width: 100%;
         overflow-wrap: anywhere;
+    }
+
+    .neu-table tbody td > * {
+        min-width: 0;
+        max-width: 100%;
     }
 
     .neu-table tbody td::before {
@@ -1890,7 +1898,7 @@ a:hover {
         flex-direction: column;
         align-items: stretch;
         text-align: left;
-        gap: 6px;
+        gap: 4px;
     }
 
     .neu-table tbody td.neu-td-stack::before {
