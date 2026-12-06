@@ -34,6 +34,23 @@ class MidtransCoreService
         'PayLater / Cicilan' => ['akulaku', 'kredivo'],
     ];
 
+    public const CHANNEL_META = [
+        'qris' => ['label' => 'QRIS', 'subtitle' => 'GoPay, OVO, DANA, ShopeePay, M-Banking'],
+        'gopay' => ['label' => 'GoPay', 'subtitle' => 'QR & aplikasi GoPay instan'],
+        'shopeepay' => ['label' => 'ShopeePay', 'subtitle' => 'Bayar langsung dari ShopeePay'],
+        'va_bca' => ['label' => 'BCA Virtual Account', 'subtitle' => 'm-BCA, KlikBCA & ATM BCA'],
+        'va_mandiri' => ['label' => 'Mandiri Bill Payment', 'subtitle' => "Livin' by Mandiri & ATM Mandiri"],
+        'va_bni' => ['label' => 'BNI Virtual Account', 'subtitle' => 'BNI Mobile & ATM BNI'],
+        'va_bri' => ['label' => 'BRI Virtual Account', 'subtitle' => 'BRImo & ATM BRI'],
+        'va_permata' => ['label' => 'Permata Virtual Account', 'subtitle' => 'PermataMobile X & ATM Bersama'],
+        'va_cimb' => ['label' => 'CIMB Niaga Virtual Account', 'subtitle' => 'OCTO Mobile & ATM CIMB'],
+        'va_bsi' => ['label' => 'BSI Virtual Account', 'subtitle' => 'BSI Mobile & ATM BSI'],
+        'alfamart' => ['label' => 'Alfamart', 'subtitle' => 'Bayar di kasir Alfamart / Alfamidi'],
+        'indomaret' => ['label' => 'Indomaret', 'subtitle' => 'Bayar di kasir Indomaret terdekat'],
+        'akulaku' => ['label' => 'Akulaku PayLater', 'subtitle' => 'Bayar nanti atau cicilan Akulaku'],
+        'kredivo' => ['label' => 'Kredivo PayLater', 'subtitle' => 'Bayar 30 hari atau cicilan'],
+    ];
+
     public function __construct(
         private readonly OrderWorkflowService $workflow,
         private readonly NotificationService $notifier,
@@ -233,15 +250,19 @@ class MidtransCoreService
     }
 
     /**
-     * Build copyable codes and verified Midtrans Sandbox Simulator guidance for a charge.
+     * Build brand-matched display metadata, copyable codes, and verified Midtrans Simulator guidance.
      *
      * @return array{
      *     is_sandbox: bool,
+     *     channel_key: string,
+     *     display_mode: string,
      *     channel_label: string,
      *     simulator_url: string,
      *     simulator_cta: string,
      *     instruction: string,
-     *     copy_fields: array<int, array{label: string, value: string, button: string}>
+     *     steps: array<int, string>,
+     *     midtrans_copy_code: string,
+     *     copy_fields: array<int, array{label: string, value: string, button: string, prominent?: bool, compact?: bool}>
      * }
      */
     public function simulatorInfo(Payment $payment): array
@@ -252,23 +273,33 @@ class MidtransCoreService
         $copyFields = [];
 
         if ($paymentType === 'cstore' || in_array($bank, ['ALFAMART', 'INDOMARET'], true)) {
-            $storeLabel = $bank === 'INDOMARET' ? 'Indomaret' : 'Alfamart';
+            $isIndo = $bank === 'INDOMARET';
+            $storeLabel = $isIndo ? 'Indomaret' : 'Alfamart';
             if ($payment->va_number) {
                 $copyFields[] = [
-                    'label' => "Kode Pembayaran ({$storeLabel})",
+                    'label' => "Kode Pembayaran {$storeLabel}",
                     'value' => (string) $payment->va_number,
                     'button' => 'Salin Kode Bayar',
+                    'prominent' => true,
                 ];
             }
 
             return [
                 'is_sandbox' => $isSandbox,
+                'channel_key' => $isIndo ? 'indomaret' : 'alfamart',
+                'display_mode' => 'cstore',
                 'channel_label' => $storeLabel,
-                'simulator_url' => $bank === 'INDOMARET'
+                'simulator_url' => $isIndo
                     ? 'https://simulator.sandbox.midtrans.com/indomaret/phoenix/index'
                     : 'https://simulator.sandbox.midtrans.com/alfamart/index',
                 'simulator_cta' => "Buka Simulator {$storeLabel}",
-                'instruction' => "Salin kode pembayaran di atas, buka Simulator {$storeLabel}, lalu tempel kode bayarnya.",
+                'instruction' => "Salin kode pembayaran di atas lalu tempel di halaman Simulator {$storeLabel}.",
+                'steps' => [
+                    "Salin Kode Pembayaran {$storeLabel} di atas.",
+                    "Datangi kasir {$storeLabel} (atau klik Buka Simulator {$storeLabel} untuk uji bayar).",
+                    'Setelah transaksi selesai, klik Cek Status Pembayaran di bawah.',
+                ],
+                'midtrans_copy_code' => (string) ($payment->va_number ?? ''),
                 'copy_fields' => $copyFields,
             ];
         }
@@ -276,77 +307,93 @@ class MidtransCoreService
         if ($paymentType === 'echannel' || ($payment->biller_code && $payment->bill_key)) {
             if ($payment->biller_code) {
                 $copyFields[] = [
-                    'label' => 'Biller Code',
+                    'label' => 'Kode Perusahaan (Biller Code)',
                     'value' => (string) $payment->biller_code,
                     'button' => 'Salin Biller Code',
+                    'prominent' => true,
                 ];
             }
             if ($payment->bill_key) {
                 $copyFields[] = [
-                    'label' => 'Bill Key',
+                    'label' => 'Kode Bayar (Bill Key)',
                     'value' => (string) $payment->bill_key,
                     'button' => 'Salin Bill Key',
+                    'prominent' => true,
                 ];
             }
 
             return [
                 'is_sandbox' => $isSandbox,
+                'channel_key' => 'va_mandiri',
+                'display_mode' => 'mandiri_bill',
                 'channel_label' => 'Mandiri Bill Payment',
                 'simulator_url' => 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=mandiri',
                 'simulator_cta' => 'Buka Simulator Mandiri Bill',
                 'instruction' => 'Salin Biller Code dan Bill Key di atas, lalu tempel keduanya di Simulator Mandiri.',
+                'steps' => [
+                    "Buka aplikasi Livin' by Mandiri → Bayar → Multipayment (atau buka Simulator Mandiri Bill).",
+                    'Masukkan Kode Perusahaan (Biller Code) dan Kode Bayar (Bill Key) di atas.',
+                    'Konfirmasi pembayaran, lalu klik Cek Status Pembayaran.',
+                ],
+                'midtrans_copy_code' => trim((string) ($payment->biller_code . ' ' . $payment->bill_key)),
                 'copy_fields' => $copyFields,
             ];
         }
 
         if ($paymentType === 'qris' || $bank === 'QRIS') {
-            if ($payment->qris_url) {
+            $midtransCopyCode = (string) ($payment->qris_url ?: ($payment->qris_string ?? ''));
+            if ($midtransCopyCode !== '') {
                 $copyFields[] = [
-                    'label' => 'URL Gambar QRIS (Paste ke Simulator QRIS)',
-                    'value' => (string) $payment->qris_url,
-                    'button' => 'Salin URL QRIS',
-                ];
-            }
-            if ($payment->qris_string) {
-                $copyFields[] = [
-                    'label' => 'Kode String QRIS',
-                    'value' => (string) $payment->qris_string,
-                    'button' => 'Salin QR String',
+                    'label' => 'Kode Midtrans',
+                    'value' => $midtransCopyCode,
+                    'button' => 'Salin Kode Midtrans',
+                    'compact' => true,
                 ];
             }
 
             return [
                 'is_sandbox' => $isSandbox,
-                'channel_label' => 'QRIS Instant',
+                'channel_key' => 'qris',
+                'display_mode' => 'qris',
+                'channel_label' => 'QRIS',
                 'simulator_url' => 'https://simulator.sandbox.midtrans.com/v2/qris/index',
                 'simulator_cta' => 'Buka Simulator QRIS',
-                'instruction' => 'Salin URL Gambar QRIS di atas, buka Simulator QRIS, lalu tempel URL tersebut untuk simulasi bayar.',
+                'instruction' => 'Salin kode Midtrans lalu tempel di halaman Simulator QRIS untuk uji bayar.',
+                'steps' => [
+                    'Scan kode QR di atas dengan aplikasi e-wallet atau M-Banking.',
+                    'Untuk pengujian Sandbox: klik Salin Kode Midtrans, lalu Buka Simulator QRIS.',
+                    'Setelah bayar, klik Cek Status Pembayaran untuk memperbarui status pesanan.',
+                ],
+                'midtrans_copy_code' => $midtransCopyCode,
                 'copy_fields' => $copyFields,
             ];
         }
 
         if ($paymentType === 'gopay' || $bank === 'GOPAY') {
-            if ($payment->deeplink_url) {
+            $midtransCopyCode = (string) ($payment->qris_url ?: ($payment->deeplink_url ?? ''));
+            if ($midtransCopyCode !== '') {
                 $copyFields[] = [
-                    'label' => 'Link Simulator GoPay',
-                    'value' => (string) $payment->deeplink_url,
-                    'button' => 'Salin Link',
-                ];
-            }
-            if ($payment->qris_url) {
-                $copyFields[] = [
-                    'label' => 'URL Gambar QR GoPay',
-                    'value' => (string) $payment->qris_url,
-                    'button' => 'Salin URL QR',
+                    'label' => 'Kode Midtrans',
+                    'value' => $midtransCopyCode,
+                    'button' => 'Salin Kode Midtrans',
+                    'compact' => true,
                 ];
             }
 
             return [
                 'is_sandbox' => $isSandbox,
+                'channel_key' => 'gopay',
+                'display_mode' => 'gopay',
                 'channel_label' => 'GoPay',
                 'simulator_url' => $payment->deeplink_url ?: 'https://simulator.sandbox.midtrans.com/v2/deeplink/index',
                 'simulator_cta' => 'Buka Simulator GoPay',
-                'instruction' => 'Klik Buka Simulator GoPay (atau salin link/URL QR-nya), lalu selesaikan simulasi pembayaran.',
+                'instruction' => 'Klik Buka Simulator GoPay atau salin kode Midtrans untuk menyelesaikan uji bayar.',
+                'steps' => [
+                    'Scan QR GoPay atau klik Buka Simulator GoPay untuk simulasi aplikasi.',
+                    'Selesaikan konfirmasi bayar di simulator.',
+                    'Klik Cek Status Pembayaran untuk memperbarui tagihan.',
+                ],
+                'midtrans_copy_code' => $midtransCopyCode,
                 'copy_fields' => $copyFields,
             ];
         }
@@ -362,20 +409,30 @@ class MidtransCoreService
                 'kredivo' => 'Kredivo PayLater',
                 default => strtoupper($resolvedType),
             };
-            if ($payment->deeplink_url) {
+            $midtransCopyCode = (string) ($payment->deeplink_url ?? '');
+            if ($midtransCopyCode !== '') {
                 $copyFields[] = [
-                    'label' => "Link Simulator {$label}",
-                    'value' => (string) $payment->deeplink_url,
-                    'button' => 'Salin Link',
+                    'label' => 'Kode Midtrans',
+                    'value' => $midtransCopyCode,
+                    'button' => 'Salin Kode Midtrans',
+                    'compact' => true,
                 ];
             }
 
             return [
                 'is_sandbox' => $isSandbox,
+                'channel_key' => $resolvedType,
+                'display_mode' => 'redirect',
                 'channel_label' => $label,
-                'simulator_url' => $payment->deeplink_url ?: 'https://simulator.sandbox.midtrans.com/',
+                'simulator_url' => $midtransCopyCode !== '' ? $midtransCopyCode : 'https://simulator.sandbox.midtrans.com/',
                 'simulator_cta' => "Buka Simulator {$label}",
-                'instruction' => "Klik Buka Simulator {$label} (atau salin link di atas) untuk menyelesaikan simulasi pembayaran.",
+                'instruction' => "Klik Buka Simulator {$label} (atau salin kode Midtrans) untuk menyelesaikan pembayaran.",
+                'steps' => [
+                    "Klik Buka Simulator {$label} untuk membuka halaman otorisasi {$label}.",
+                    'Ikuti konfirmasi pembayaran hingga selesai.',
+                    'Kembali ke halaman ini lalu klik Cek Status Pembayaran.',
+                ],
+                'midtrans_copy_code' => $midtransCopyCode,
                 'copy_fields' => $copyFields,
             ];
         }
@@ -388,21 +445,31 @@ class MidtransCoreService
             'CIMB' => 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=cimb',
             'BSI' => 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=bsi',
         ];
-        $displayBank = $bank !== '' ? $bank : 'Bank';
+        $displayBank = $bank !== '' ? $bank : 'BCA';
+        $channelKey = 'va_' . strtolower($displayBank);
         if ($payment->va_number) {
             $copyFields[] = [
-                'label' => "Nomor Virtual Account ({$displayBank})",
+                'label' => "Nomor Virtual Account {$displayBank}",
                 'value' => (string) $payment->va_number,
                 'button' => 'Salin Nomor VA',
+                'prominent' => true,
             ];
         }
 
         return [
             'is_sandbox' => $isSandbox,
+            'channel_key' => array_key_exists($channelKey, self::SUPPORTED_CHANNELS) ? $channelKey : 'va_bca',
+            'display_mode' => 'va',
             'channel_label' => "{$displayBank} Virtual Account",
-            'simulator_url' => $vaUrls[$bank] ?? 'https://simulator.sandbox.midtrans.com/',
+            'simulator_url' => $vaUrls[$displayBank] ?? 'https://simulator.sandbox.midtrans.com/',
             'simulator_cta' => "Buka Simulator {$displayBank} VA",
-            'instruction' => "Salin nomor Virtual Account di atas, buka simulator {$displayBank}, lalu tempel untuk simulasi bayar.",
+            'instruction' => "Salin nomor Virtual Account {$displayBank} di atas lalu tempel di Simulator Midtrans.",
+            'steps' => [
+                "Salin Nomor Virtual Account {$displayBank} di atas.",
+                "Buka M-Banking / ATM {$displayBank} (atau klik Buka Simulator {$displayBank} VA).",
+                'Selesaikan transfer sesuai nominal, lalu klik Cek Status Pembayaran.',
+            ],
+            'midtrans_copy_code' => (string) ($payment->va_number ?? ''),
             'copy_fields' => $copyFields,
         ];
     }

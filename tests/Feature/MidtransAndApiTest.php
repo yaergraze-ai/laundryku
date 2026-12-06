@@ -221,6 +221,7 @@ class MidtransAndApiTest extends TestCase
         $this->assertCount(14, MidtransCoreService::SUPPORTED_CHANNELS);
         $groupedKeys = array_merge(...array_values(MidtransCoreService::CHANNEL_GROUPS));
         $this->assertEqualsCanonicalizing(array_keys(MidtransCoreService::SUPPORTED_CHANNELS), $groupedKeys);
+        $this->assertEqualsCanonicalizing(array_keys(MidtransCoreService::SUPPORTED_CHANNELS), array_keys(MidtransCoreService::CHANNEL_META));
 
         $budi = User::where('email', 'budi@laundryku.test')->firstOrFail();
         $order = Order::where('user_id', $budi->id)->where('payment_status', '!=', 'paid')->firstOrFail();
@@ -305,6 +306,19 @@ class MidtransAndApiTest extends TestCase
 
         $svc = app(MidtransCoreService::class);
 
+        $bca = $svc->charge($order->fresh(), 'va_bca');
+        $bcaSim = $svc->simulatorInfo($bca);
+        $this->assertSame('https://simulator.sandbox.midtrans.com/bca/va/index', $bcaSim['simulator_url']);
+        $this->assertSame('va', $bcaSim['display_mode']);
+        $this->assertSame('Salin Nomor VA', $bcaSim['copy_fields'][0]['button']);
+        $this->actingAs($budi)->get("/member/pesanan/{$order->id}/bayar")
+            ->assertOk()
+            ->assertSee('neu-pay-logo', false)
+            ->assertSee('BCA Virtual Account')
+            ->assertSee('Salin Nomor VA')
+            ->assertSee('https://simulator.sandbox.midtrans.com/bca/va/index')
+            ->assertDontSee('ID.CO.LAUNDRYKU');
+
         $cimb = $svc->charge($order->fresh(), 'va_cimb');
         $cimbSim = $svc->simulatorInfo($cimb);
         $this->assertSame('https://simulator.sandbox.midtrans.com/openapi/va/index?bank=cimb', $cimbSim['simulator_url']);
@@ -316,7 +330,7 @@ class MidtransAndApiTest extends TestCase
         $spay = $svc->charge($order->fresh(), 'shopeepay');
         $spaySim = $svc->simulatorInfo($spay);
         $this->assertSame('Buka Simulator ShopeePay', $spaySim['simulator_cta']);
-        $this->assertSame('Salin Link', $spaySim['copy_fields'][0]['button']);
+        $this->assertSame('Salin Kode Midtrans', $spaySim['copy_fields'][0]['button']);
 
         $aku = $svc->charge($order->fresh(), 'akulaku');
         $this->assertSame('Buka Simulator Akulaku PayLater', $svc->simulatorInfo($aku)['simulator_cta']);
@@ -349,8 +363,10 @@ class MidtransAndApiTest extends TestCase
         $this->assertSame('https://simulator.sandbox.midtrans.com/v2/qris/index', $svc->simulatorInfo($qris)['simulator_url']);
         $this->actingAs($budi)->get("/member/pesanan/{$order->id}/bayar")
             ->assertOk()
-            ->assertSee('Salin URL QRIS')
-            ->assertSee('Salin QR String')
-            ->assertSee('https://simulator.sandbox.midtrans.com/v2/qris/index');
+            ->assertSee('https://api.sandbox.midtrans.com/v2/qris/fake-uuid/qr-code', false)
+            ->assertSee('Salin Kode Midtrans')
+            ->assertSee('Buka Simulator QRIS')
+            ->assertSee('https://simulator.sandbox.midtrans.com/v2/qris/index')
+            ->assertDontSee('URL Gambar QRIS (Paste ke Simulator QRIS)');
     }
 }

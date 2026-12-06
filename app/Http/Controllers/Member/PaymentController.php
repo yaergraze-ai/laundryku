@@ -41,15 +41,17 @@ class PaymentController extends Controller
             ->sortByDesc('id')
             ->first();
 
-        $qrisPayload = $activeMidtrans?->qris_string
-            ?: ("00020101021226580016ID.CO.LAUNDRYKU52047216530336054" . $amountToPay . "5802ID5909LaundryKu6007Cirebon62180114" . $order->ticket_code);
-        $renderer = new ImageRenderer(new RendererStyle(180, 2), new SvgImageBackEnd());
-        $qrisSvg = (new Writer($renderer))->writeString($qrisPayload);
+        $qrisSvg = '';
+        if ($activeMidtrans && ! $activeMidtrans->qris_url && $activeMidtrans->qris_string) {
+            $renderer = new ImageRenderer(new RendererStyle(180, 2), new SvgImageBackEnd());
+            $qrisSvg = (new Writer($renderer))->writeString($activeMidtrans->qris_string);
+        }
 
         $midtransConfigured = $this->midtrans->isConfigured();
         $midtransIsSandbox = ! (bool) config('services.midtrans.is_production');
         $midtransChannels = MidtransCoreService::SUPPORTED_CHANNELS;
         $midtransChannelGroups = MidtransCoreService::CHANNEL_GROUPS;
+        $midtransChannelMeta = MidtransCoreService::CHANNEL_META;
         $simulatorInfo = $activeMidtrans ? $this->midtrans->simulatorInfo($activeMidtrans) : null;
         $defaultChannel = match ($order->payment_method) {
             'va_bca' => 'va_bca',
@@ -57,6 +59,9 @@ class PaymentController extends Controller
             'bank_transfer' => 'va_bni',
             default => 'qris',
         };
+        if ($simulatorInfo && ! empty($simulatorInfo['channel_key'])) {
+            $defaultChannel = $simulatorInfo['channel_key'];
+        }
 
         return view('member.orders.payment', compact(
             'order',
@@ -67,6 +72,7 @@ class PaymentController extends Controller
             'midtransIsSandbox',
             'midtransChannels',
             'midtransChannelGroups',
+            'midtransChannelMeta',
             'simulatorInfo',
             'defaultChannel'
         ));
@@ -135,8 +141,21 @@ class PaymentController extends Controller
             return back()->withErrors(['midtrans' => 'Terjadi gangguan saat memeriksa status pembayaran Midtrans. Silakan coba lagi.']);
         }
 
+        $trxStatus = strtolower((string) ($result['transaction_status'] ?? 'pending'));
+        $fraudStatus = strtolower((string) ($result['fraud_status'] ?? 'accept'));
+
+        if (($trxStatus === 'capture' && $fraudStatus === 'accept') || $trxStatus === 'settlement') {
+            return redirect()->route('member.orders.pay', $order)
+                ->with('success', 'Pembayaran sudah diterima! Pesanan Anda sekarang Lunas.');
+        }
+
+        if (in_array($trxStatus, ['deny', 'cancel', 'expire', 'failure'], true)) {
+            return redirect()->route('member.orders.pay', $order)
+                ->with('warning', 'Tagihan ini sudah kedaluwarsa atau dibatalkan. Silakan pilih metode pembayaran di bawah untuk membuat tagihan baru.');
+        }
+
         return redirect()->route('member.orders.pay', $order)
-            ->with('info', 'Status terbaru Midtrans: ' . strtoupper((string) ($result['transaction_status'] ?? 'pending')));
+            ->with('info', 'Status pembayaran masih menunggu. Jika Anda baru selesai membayar, coba klik cek status lagi beberapa detik lagi.');
     }
 
     public function store(Request $request, Order $order)

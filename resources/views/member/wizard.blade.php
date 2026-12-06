@@ -323,17 +323,19 @@
                     <span class="neu-label">Pilih metode pembayaran</span>
                     <div class="neu-grid-2">
                         @foreach([
-                            'qris' => 'QRIS Instant (Semua E-Wallet & M-Banking)',
-                            'va_bca' => 'Virtual Account Bank (BCA, Mandiri, BNI, BRI, Permata, CIMB, BSI)',
-                            'ewallet' => 'E-Wallet & PayLater (GoPay, ShopeePay, Akulaku, Kredivo)',
-                            'bank_transfer' => 'Gerai Retail & Transfer (Alfamart, Indomaret, Transfer Bank)',
-                            'cod' => 'COD saat kurir antar',
-                            'cash' => 'Tunai saat ambil di outlet',
-                        ] as $val => $label)
-                            <label class="neu-radio-card">
-                                <span class="flex-gap">
-                                    <input type="radio" name="payment_method" value="{{ $val }}" {{ old('payment_method', 'qris') === $val ? 'checked' : '' }}>
-                                    <strong>{{ $label }}</strong>
+                            'qris' => ['label' => 'QRIS Instant', 'sub' => 'Semua e-wallet & m-banking'],
+                            'va_bca' => ['label' => 'Virtual Account Bank', 'sub' => 'BCA, Mandiri, BNI, BRI, Permata, CIMB, BSI'],
+                            'ewallet' => ['label' => 'E-Wallet & PayLater', 'sub' => 'GoPay, ShopeePay, Akulaku, Kredivo'],
+                            'bank_transfer' => ['label' => 'Minimarket & Transfer Bank', 'sub' => 'Alfamart, Indomaret, transfer manual'],
+                            'cod' => ['label' => 'COD saat kurir antar', 'sub' => 'Bayar tunai langsung ke kurir'],
+                            'cash' => ['label' => 'Tunai saat ambil di outlet', 'sub' => 'Bayar langsung di kasir outlet'],
+                        ] as $val => $pm)
+                            <label class="neu-pay-option">
+                                <input type="radio" name="payment_method" value="{{ $val }}" {{ old('payment_method', 'qris') === $val ? 'checked' : '' }}>
+                                @include('partials.payment-logo', ['code' => $val])
+                                <span style="min-width:0;flex:1;">
+                                    <strong style="display:block;font-size:0.9rem;line-height:1.25;">{{ $pm['label'] }}</strong>
+                                    <span class="text-muted" style="display:block;font-size:0.74rem;line-height:1.3;">{{ $pm['sub'] }}</span>
                                 </span>
                             </label>
                         @endforeach
