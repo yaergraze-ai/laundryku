@@ -153,6 +153,34 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // 1-tap paste helper for single-field OTP inputs (e.g. reset password)
+    document.querySelectorAll('[data-paste-otp-input]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const target = document.getElementById(btn.dataset.pasteOtpInput);
+            if (!target) return;
+            const orig = btn.dataset.originalLabel || btn.textContent.trim();
+            btn.dataset.originalLabel = orig;
+            try {
+                const clip = await navigator.clipboard.readText();
+                const digits = String(clip || '').replace(/\D/g, '').slice(0, 6);
+                if (digits) {
+                    target.value = digits;
+                    target.dispatchEvent(new Event('input', { bubbles: true }));
+                    btn.textContent = 'Tertempel!';
+                } else {
+                    target.focus();
+                    btn.textContent = 'Kosong';
+                }
+            } catch {
+                target.focus();
+                btn.textContent = 'Tempel manual';
+            }
+            setTimeout(() => {
+                btn.textContent = orig;
+            }, 2000);
+        });
+    });
+
     // Password visibility toggles
     document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
         btn.addEventListener('click', () => {

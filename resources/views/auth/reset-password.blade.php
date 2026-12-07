@@ -15,7 +15,10 @@
 
         <div class="neu-field">
             <label class="neu-label" for="reset-otp">Kode OTP 6 digit</label>
-            <input id="reset-otp" type="text" name="otp_code" maxlength="6" inputmode="numeric" class="neu-input font-mono" placeholder="123456" required>
+            <div class="neu-inline-group">
+                <input id="reset-otp" type="text" name="otp_code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" class="neu-input font-mono" placeholder="123456" required>
+                <button type="button" class="neu-btn neu-btn-ghost neu-btn-sm" data-paste-otp-input="reset-otp">Tempel</button>
+            </div>
         </div>
 
         <div class="neu-field">

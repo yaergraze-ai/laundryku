@@ -11,7 +11,7 @@
         @if($method === 'totp')
             Buka aplikasi <strong>Google Authenticator</strong> dan masukkan kode 6 digit untuk <strong>{{ $user->email }}</strong>.
         @else
-            Kami sudah mengirim kode 6 digit ke <strong>{{ $user->email }}</strong> (berlaku 5 menit).
+            Kami sudah mengirim kode 6 digit ke <strong>{{ $user->email }}</strong> (berlaku 5 menit). Salin dari notifikasi atau email lalu ketuk <strong>Tempel Kode</strong>.
         @endif
     </p>
 
@@ -24,6 +24,10 @@
                 <input type="text" inputmode="numeric" maxlength="1" class="neu-otp-box" aria-label="Digit OTP {{ $i }}" autocomplete="one-time-code">
             @endfor
         </div>
+
+        <button type="button" class="neu-btn neu-btn-ghost neu-btn-sm mb-2" style="width:100%;" data-otp-paste>
+            Tempel Kode
+        </button>
 
         <button type="submit" class="neu-btn neu-btn-primary" style="width:100%;">Verifikasi Kode</button>
     </form>

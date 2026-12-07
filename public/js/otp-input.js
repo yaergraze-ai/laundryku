@@ -10,22 +10,30 @@ document.addEventListener('DOMContentLoaded', () => {
             hiddenInput.value = boxes.map((b) => b.value.replace(/\D/g, '')).join('');
         };
 
+        const applyDigits = (raw) => {
+            const digits = String(raw || '').replace(/\D/g, '').slice(0, boxes.length);
+            if (!digits) return false;
+            boxes.forEach((b, i) => {
+                b.value = digits[i] || '';
+            });
+            syncHidden();
+            const targetIdx = Math.min(digits.length, boxes.length - 1);
+            boxes[targetIdx]?.focus();
+            return true;
+        };
+
         boxes.forEach((box, idx) => {
             box.addEventListener('input', (e) => {
                 const digits = e.target.value.replace(/\D/g, '');
                 if (digits.length > 1) {
-                    digits.slice(0, boxes.length).split('').forEach((d, i) => {
-                        if (boxes[i]) boxes[i].value = d;
-                    });
-                    const focusIdx = Math.min(digits.length, boxes.length - 1);
-                    boxes[focusIdx]?.focus();
+                    applyDigits(digits);
                 } else {
                     box.value = digits;
                     if (digits && idx < boxes.length - 1) {
                         boxes[idx + 1].focus();
                     }
+                    syncHidden();
                 }
-                syncHidden();
             });
 
             box.addEventListener('keydown', (e) => {
@@ -36,14 +44,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
             box.addEventListener('paste', (e) => {
                 e.preventDefault();
-                const pasted = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-                pasted.split('').forEach((ch, i) => {
-                    if (boxes[i]) boxes[i].value = ch;
-                });
-                syncHidden();
-                boxes[Math.min(pasted.length, 5)]?.focus();
+                applyDigits(e.clipboardData?.getData('text') || '');
             });
         });
+
+        const pasteBtn = document.querySelector('[data-otp-paste]');
+        if (pasteBtn) {
+            pasteBtn.addEventListener('click', async () => {
+                const orig = pasteBtn.dataset.originalLabel || pasteBtn.textContent.trim();
+                pasteBtn.dataset.originalLabel = orig;
+                try {
+                    const clip = await navigator.clipboard.readText();
+                    if (applyDigits(clip)) {
+                        pasteBtn.textContent = 'Kode ditempel!';
+                    } else {
+                        pasteBtn.textContent = 'Belum ada 6 digit di clipboard';
+                        boxes[0]?.focus();
+                    }
+                } catch {
+                    pasteBtn.textContent = 'Tekan tahan kotak pertama lalu pilih Tempel';
+                    boxes[0]?.focus();
+                }
+                setTimeout(() => {
+                    pasteBtn.textContent = orig;
+                }, 2200);
+            });
+        }
 
         boxes[0]?.focus();
     }

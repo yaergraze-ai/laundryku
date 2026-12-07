@@ -171,4 +171,46 @@ class AuthOtpAndOAuthTest extends TestCase
         $res4->assertRedirect('/lupa-password')->assertSessionHasErrors('email');
         $this->assertStringContainsString('belum terdaftar', session('errors')->first('email'));
     }
+
+    public function test_otp_mail_uses_anti_spam_multipart_headers_and_copy_friendly_subject(): void
+    {
+        $mail = new OtpCodeMail('Budi Santoso', '482910', 'Verifikasi Pendaftaran', 5);
+
+        $this->assertSame('482910 adalah kode verifikasi LaundryKu Anda', $mail->envelope()->subject);
+
+        $content = $mail->content();
+        $this->assertSame('emails.otp-code', $content->view);
+        $this->assertSame('emails.otp-code-plain', $content->text);
+
+        $headersText = $mail->headers()->text;
+        $this->assertArrayHasKey('X-Entity-Ref-ID', $headersText);
+        $this->assertSame('auto-generated', $headersText['Auto-Submitted'] ?? null);
+
+        $html = $mail->render();
+        $this->assertStringContainsString('482910', $html);
+        $this->assertStringContainsString('user-select:all', $html);
+
+        $plain = view('emails.otp-code-plain', [
+            'recipientName' => 'Budi Santoso',
+            'code' => '482910',
+            'purposeLabel' => 'Verifikasi Pendaftaran',
+            'expiryMinutes' => 5,
+        ])->render();
+        $this->assertStringStartsWith('482910 adalah kode verifikasi LaundryKu Anda.', trim($plain));
+
+        $this->get('/reset-password')
+            ->assertOk()
+            ->assertSee('data-paste-otp-input="reset-otp"', false)
+            ->assertSee('autocomplete="one-time-code"', false);
+
+        $budi = User::where('email', 'budi@laundryku.test')->firstOrFail();
+        $this->withSession([
+            '2fa_pending_user_id' => $budi->id,
+            '2fa_purpose' => 'login_2fa',
+            '2fa_method' => 'email_otp',
+        ])->get('/verifikasi-otp')
+            ->assertOk()
+            ->assertSee('data-otp-paste', false)
+            ->assertSee('Tempel Kode');
+    }
 }
